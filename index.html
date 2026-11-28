@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Okul Zili Widget</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --scale: 1;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0d0f16;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-feature-settings: "tnum" 1, "zero" 1;
+    }
+
+    .glass-panel {
+      background: linear-gradient(135deg, #181b24 0%, #0d0f16 100%);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      box-sizing: border-box;
+      transition: border-color 0.4s ease;
+    }
+
+    .glass-panel.break-mode {
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .glass-panel.event-mode {
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+
+    .neon-text-glow {
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+    }
+
+    .event-text-glow {
+      text-shadow: 0 0 12px rgba(192, 132, 252, 0.5);
+    }
+
+    .neon-pulse-dot {
+      box-shadow: 0 0 6px #00f0ff;
+    }
+
+    .progress-glow {
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+    }
+
+    /* Ölçeklenebilir dinamik boyutlar */
+    #top-card {
+      height: calc(106px * var(--scale));
+      min-height: calc(106px * var(--scale));
+      padding: calc(12px * var(--scale)) calc(16px * var(--scale));
+    }
+
+    #session-title {
+      font-size: calc(12px * var(--scale));
+    }
+
+    #timer-display {
+      font-size: calc(34px * var(--scale));
+    }
+
+    #session-tag {
+      font-size: calc(10px * var(--scale));
+      padding: calc(2px * var(--scale)) calc(6px * var(--scale));
+    }
+
+    #secondary-display {
+      font-size: calc(12px * var(--scale));
+    }
+
+    #progress-track {
+      height: max(3px, calc(3px * var(--scale)));
+    }
+
+    .ctrl-btn {
+      width: calc(24px * var(--scale));
+      height: calc(24px * var(--scale));
+    }
+
+    .ctrl-btn svg {
+      width: calc(14px * var(--scale));
+      height: calc(14px * var(--scale));
+    }
+
+    .schedule-row {
+      font-size: calc(11px * var(--scale));
+      padding: calc(6px * var(--scale)) calc(10px * var(--scale));
+    }
+
+    .schedule-action-btn {
+      width: calc(22px * var(--scale));
+      height: calc(22px * var(--scale));
+      font-size: calc(11px * var(--scale));
+    }
+
+    .schedule-edit-input,
+    .schedule-edit-select {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(100, 116, 139, 0.65);
+      border-radius: 4px;
+      color: #e2e8f0;
+      height: calc(24px * var(--scale));
+      padding: 0 4px;
+      font-size: calc(10px * var(--scale));
+      outline: none;
+    }
+
+    .schedule-edit-input:focus,
+    .schedule-edit-select:focus {
+      border-color: #22d3ee;
+    }
+
+    #update-banner {
+      border-top: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(8, 47, 73, 0.95);
+    }
+
+    .event-chip {
+      font-size: calc(10px * var(--scale));
+      padding: calc(2px * var(--scale)) calc(6px * var(--scale));
+    }
+
+    #custom-min-input {
+      width: calc(36px * var(--scale));
+    }
+
+    button,
+    input,
+    #schedule-drawer,
+    #event-bar,
+    #resize-handle {
+      -webkit-app-region: no-drag;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.3);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="widget-container" class="w-full h-full group select-none cursor-grab active:cursor-grabbing flex flex-col">
+    <div id="main-panel" class="glass-panel relative w-full h-full rounded-none flex flex-col overflow-hidden">
+
+      <!-- ÜST ANA WIDGET ALANI -->
+      <div id="top-card" class="flex flex-col justify-between">
+
+        <!-- Üst Satır: Başlık + Butonlar -->
+        <div class="flex items-center justify-between w-full z-10">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2 w-2">
+              <span id="status-ping"
+                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+              <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2 bg-cyan-400 neon-pulse-dot"></span>
+            </span>
+            <span id="session-title"
+              class="font-semibold tracking-wider uppercase text-cyan-200/90 font-mono-num flex items-center gap-1.5">
+              YÜKLENİYOR...
+            </span>
+          </div>
+
+          <!-- Üzerine Gelince Açılan Butonlar -->
+          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200"
+            id="controls-row">
+
+            <!-- YENİ: Etkinlik Sayacı Butonu -->
+            <button id="toggle-event-btn" title="Etkinlik Sayacı Aç/Kapat"
+              class="ctrl-btn rounded-md flex items-center justify-center text-slate-400 hover:text-purple-300 hover:bg-purple-500/15 active:scale-95 transition-all">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </button>
+
+            <!-- Ders Programı Listesini Aç/Kapat Butonu -->
+            <button id="toggle-list-btn" title="Ders Saatlerini Göster/Gizle"
+              class="ctrl-btn rounded-md flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition-all">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+              </svg>
+            </button>
+
+            <!-- Güncelleme Kontrolü -->
+            <button id="check-update-btn" title="Güncelleme Kontrol Et"
+              class="ctrl-btn rounded-md flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition-all">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+
+            <!-- Ses Aç/Kapat Butonu -->
+            <button id="sound-btn" title="Zil Sesini Aç/Kapat"
+              class="ctrl-btn rounded-md flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition-all">
+              <svg id="sound-icon-on" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <svg id="sound-icon-off" class="hidden text-rose-400" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+              </svg>
+            </button>
+
+            <!-- Manuel Zil Çal Butonu -->
+            <button id="ring-now-btn" title="Zili Şimdi Çal"
+              class="ctrl-btn rounded-md flex items-center justify-center text-slate-400 hover:text-amber-300 hover:bg-amber-500/15 active:scale-95 transition-all">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+              </svg>
+            </button>
+
+            <!-- Simge Durumuna Küçült Butonu -->
+            <button id="minimize-btn" title="Simge Durumuna Küçült"
+              class="ctrl-btn rounded-md flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition-all">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
+              </svg>
+            </button>
+
+            <!-- Kapat Butonu -->
+            <button id="close-btn" title="Uygulamayı Kapat"
+              class="ctrl-btn rounded-md flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 active:scale-95 transition-all">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Orta Satır: Ana Sayaç & Sağ Alt Küçük Bilgi (Saat veya Küçültülmüş Ders Kalan Süresi) -->
+        <div class="flex items-baseline justify-between -mt-1 z-10">
+          <div class="flex items-baseline gap-2">
+            <span id="timer-display"
+              class="font-mono-num leading-none font-bold text-white tracking-tight neon-text-glow">--:--</span>
+            <span id="session-tag"
+              class="font-mono-num font-medium text-cyan-400/80 bg-cyan-950/60 rounded border border-cyan-500/20">
+              OTOMATİK
+            </span>
+          </div>
+
+          <div class="text-right">
+            <span id="secondary-display" class="font-mono-num text-slate-400 font-medium">00:00:00</span>
+          </div>
+        </div>
+
+        <!-- Alt Satır: İlerleme Çubuğu -->
+        <div id="progress-track" class="w-full relative bg-slate-800/80 rounded-full overflow-hidden mt-1">
+          <div id="progress-bar"
+            class="h-full bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400 progress-glow rounded-full transition-all duration-1000 ease-linear"
+            style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- ETKİNLİK SAYACI KONTROL ÇUBUĞU (Sadece sayaç modu açıkken görünür) -->
+      <div id="event-bar"
+        class="hidden border-t border-purple-500/25 bg-purple-950/25 px-3 py-1.5 flex items-center justify-between gap-1.5 cursor-default">
+        <div class="flex items-center gap-1">
+          <button data-event-minutes="1"
+            class="event-preset event-chip font-mono-num rounded bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-500/30 transition">1dk</button>
+          <button data-event-minutes="3"
+            class="event-preset event-chip font-mono-num rounded bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-500/30 transition">3dk</button>
+          <button data-event-minutes="5"
+            class="event-preset event-chip font-mono-num rounded bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-500/30 transition">5dk</button>
+          <button data-event-minutes="10"
+            class="event-preset event-chip font-mono-num rounded bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-500/30 transition">10dk</button>
+          <input id="custom-min-input" type="number" min="1" max="180" placeholder="dk"
+            title="Özel dakika yazıp Enter'a basın"
+            class="event-chip w-9 font-mono-num rounded bg-slate-900/90 text-white text-center border border-purple-500/30 focus:outline-none focus:border-purple-400" />
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="event-start-btn"
+            class="event-chip font-mono-num font-bold rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-500/40 transition">
+            Başlat
+          </button>
+          <button id="event-reset-btn"
+            class="event-chip font-mono-num rounded bg-slate-700/50 hover:bg-slate-600/60 text-slate-300 border border-slate-600/50 transition">
+            Sıfırla
+          </button>
+        </div>
+      </div>
+
+      <!-- GÜNCELLEME UYARISI -->
+      <div id="update-banner"
+        class="hidden px-3 py-1.5 flex items-center justify-between gap-2 cursor-default">
+        <div class="min-w-0">
+          <div id="update-title" class="text-[10px] font-mono-num font-bold text-cyan-200 truncate">
+            Yeni sürüm mevcut
+          </div>
+          <div id="update-detail" class="text-[9px] font-mono-num text-slate-400 truncate">
+            Güncelleme bilgisi yükleniyor...
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="open-update-btn"
+            class="event-chip font-mono-num font-bold rounded bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 border border-cyan-500/40 transition">
+            İndir
+          </button>
+          <button id="close-update-btn"
+            class="event-chip font-mono-num rounded bg-slate-700/50 hover:bg-slate-600/60 text-slate-300 border border-slate-600/50 transition">
+            Kapat
+          </button>
+        </div>
+      </div>
+
+      <!-- ALT AÇILIR DERS PROGRAMI LİSTESİ -->
+      <div id="schedule-drawer"
+        class="hidden flex-1 border-t border-cyan-500/20 bg-slate-950/60 px-3 py-2 overflow-y-auto cursor-default">
+        <div class="mb-1.5 flex items-center justify-between px-1">
+          <div class="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
+            Ders / Etkinlik
+          </div>
+          <button id="add-schedule-btn"
+            class="schedule-action-btn rounded-md flex items-center justify-center bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/35 transition"
+            title="Yeni saat ekle">
+            +
+          </button>
+        </div>
+        <div id="schedule-list-items" class="flex flex-col gap-1"></div>
+      </div>
+
+      <!-- SAĞ ALT KÖŞE BOYUTLANDIRMA TUTAMACI -->
+      <div id="resize-handle" title="Boyutlandırmak için sürükleyin"
+        class="absolute bottom-0 right-0 w-4 h-4 cursor-nwse-resize z-30 flex items-end justify-end p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <svg class="w-3 h-3 text-cyan-400/70" viewBox="0 0 12 12" fill="none">
+          <path d="M10 2L2 10M10 6L6 10M10 10L10 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const BASE_WIDTH = 410;
+    const BASE_HEIGHT = 106;
+
+    let currentWidth = BASE_WIDTH;
+    let currentScale = 1;
+    let schedule = [];
+    let isMuted = false;
+    let isDragging = false;
+    let isResizing = false;
+    let isListOpen = false;
+    let isInitialLoad = true;
+    let hasLoadedSchedule = false;
+    let lastActiveSlotKey = null;
+    let updateReleaseUrl = null;
+
+    // Etkinlik Sayacı Değişkenleri (Sistem Saati Tabanlı)
+    let isEventMode = false;
+    let eventTotalSeconds = 300;     // Varsayılan 5 dk
+    let eventRemainingSeconds = 300;
+    let eventEndTime = null;         // Hedef bitiş zamanı (ms)
+    let isEventRunning = false;
+    let eventHasStarted = false;
+    let eventFinished = false;
+    let lastEventMinute = null;
+    let eventAudioContext = null;
+
+    const bellAudio = new Audio();
+
+    const mainPanel = document.getElementById('main-panel');
+    const sessionTitle = document.getElementById('session-title');
+    const timerDisplay = document.getElementById('timer-display');
+    const secondaryDisplay = document.getElementById('secondary-display');
+    const progressBar = document.getElementById('progress-bar');
+    const sessionTag = document.getElementById('session-tag');
+    const statusPing = document.getElementById('status-ping');
+    const statusDot = document.getElementById('status-dot');
+    const soundBtn = document.getElementById('sound-btn');
+    const soundOn = document.getElementById('sound-icon-on');
+    const soundOff = document.getElementById('sound-icon-off');
+    const toggleListBtn = document.getElementById('toggle-list-btn');
+    const toggleEventBtn = document.getElementById('toggle-event-btn');
+    const eventBar = document.getElementById('event-bar');
+    const eventStartBtn = document.getElementById('event-start-btn');
+    const eventResetBtn = document.getElementById('event-reset-btn');
+    const customMinInput = document.getElementById('custom-min-input');
+    const eventPresetButtons = document.querySelectorAll('.event-preset');
+    const scheduleDrawer = document.getElementById('schedule-drawer');
+    const scheduleListItems = document.getElementById('schedule-list-items');
+    const controlsRow = document.getElementById('controls-row');
+    const updateBanner = document.getElementById('update-banner');
+    const updateTitle = document.getElementById('update-title');
+    const updateDetail = document.getElementById('update-detail');
+    const openUpdateBtn = document.getElementById('open-update-btn');
+    let editingScheduleIndex = null;
+    let addingScheduleIndex = null;
+
+    function applyScale(width) {
+      currentWidth = Math.max(250, Math.min(1920, width));
+      currentScale = currentWidth / BASE_WIDTH;
+      document.documentElement.style.setProperty('--scale', currentScale.toFixed(3));
+
+      const topHeight = Math.round(BASE_HEIGHT * currentScale);
+      const eventHeight = isEventMode ? eventBar.offsetHeight || Math.round(34 * currentScale) : 0;
+      const updateHeight = !updateBanner.classList.contains('hidden')
+        ? updateBanner.offsetHeight || Math.round(34 * currentScale)
+        : 0;
+      let totalHeight = topHeight + eventHeight + updateHeight;
+
+      if (isListOpen) {
+        const listHeight = scheduleDrawer.scrollHeight;
+        totalHeight += listHeight + Math.round(12 * currentScale);
+      }
+
+      if (window.pywebview) {
+        window.pywebview.api.resize_window(Math.round(currentWidth), totalHeight);
+      }
+    }
+
+    async function checkForUpdate(showNoUpdate) {
+      if (!(window.pywebview && window.pywebview.api)) return;
+
+      try {
+        const result = await window.pywebview.api.check_for_update();
+        if (!result.success) {
+          if (showNoUpdate) {
+            alert(`Güncelleme kontrol edilemedi:\n${result.error}`);
+          }
+          return;
+        }
+
+        if (result.update_available) {
+          updateReleaseUrl = result.release_url || "https://github.com/yunus2796/okul-zili-widget/releases";
+          updateTitle.textContent = `Yeni sürüm: ${result.latest_version}`;
+          updateDetail.textContent = `Mevcut sürüm: ${result.current_version}`;
+          updateBanner.classList.remove('hidden');
+          requestAnimationFrame(() => applyScale(currentWidth));
+        } else {
+          updateBanner.classList.add('hidden');
+          requestAnimationFrame(() => applyScale(currentWidth));
+          if (showNoUpdate) {
+            if (result.no_release) {
+              alert("Henüz GitHub üzerinde yayınlanmış bir sürüm bulunmuyor.");
+            } else {
+              alert(`Güncel sürümü kullanıyorsunuz: ${result.current_version}`);
+            }
+          }
+        }
+      } catch (err) {
+        if (showNoUpdate) {
+          alert(`Güncelleme kontrol edilemedi:\n${err}`);
+        }
+      }
+    }
+
+    async function loadScheduleFromJSON() {
+      if (isDragging || isResizing) return;
+      if (editingScheduleIndex !== null) return;
+      if (window.pywebview && window.pywebview.api) {
+        try {
+          const data = await window.pywebview.api.get_schedule();
+          if (Array.isArray(data)) {
+            const isFirstScheduleLoad = !hasLoadedSchedule;
+            schedule = data;
+            if (isFirstScheduleLoad) {
+              isInitialLoad = true;
+              hasLoadedSchedule = true;
+            }
+            updateSchedule();
+            if (isListOpen || isEventMode) applyScale(currentWidth);
+          }
+        } catch (err) {
+          console.error("Program yükleme hatası:", err);
+        }
+      }
+    }
+
+    window.addEventListener('pywebviewready', async () => {
+      if (window.pywebview && window.pywebview.api) {
+        try {
+          const bellResult = await window.pywebview.api.get_bell_audio();
+          if (bellResult.success) {
+            bellAudio.src = bellResult.data;
+          }
+        } catch (err) {
+          console.error("Zil sesi yüklenemedi:", err);
+        }
+      }
+      checkForUpdate(false);
+      loadScheduleFromJSON();
+      setInterval(loadScheduleFromJSON, 10000);
+    });
+
+    function playSynthesizedBell() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.25);
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.25 + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.25);
+        osc.stop(ctx.currentTime + i * 0.25 + 0.6);
+      });
+    }
+
+    // Etkinlik sayacı bitince çalan kısa uyarı tonu
+    function getEventAudioContext() {
+      if (!eventAudioContext) {
+        eventAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return eventAudioContext;
+    }
+
+    function resumeEventAudioContext() {
+      if (isMuted) return;
+      const ctx = getEventAudioContext();
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch((err) => console.error("Sayaç sesi başlatılamadı:", err));
+      }
+    }
+
+    function playEventMinuteChime() {
+      if (isMuted) return;
+      const ctx = getEventAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.35);
+    }
+
+    function playEventAlarm() {
+      if (isMuted) return;
+      const ctx = getEventAudioContext();
+      const beeps = [880, 880, 1174.66];
+      beeps.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.18);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.18);
+        osc.stop(ctx.currentTime + i * 0.18 + 0.15);
+      });
+    }
+
+    function playBellSound() {
+      if (isMuted) return;
+      bellAudio.currentTime = 0;
+      bellAudio.play().catch(() => {
+        playSynthesizedBell();
+      });
+    }
+
+    function timeToSeconds(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 3600 + m * 60;
+    }
+
+    function renderScheduleList(activeKey) {
+      if (!isListOpen) return;
+      scheduleListItems.innerHTML = '';
+
+      schedule.forEach((slot, index) => {
+        const slotKey = `${slot.name}_${slot.start}`;
+        const isCurrent = slotKey === activeKey;
+        const isLesson = slot.type === 'lesson';
+
+        const row = document.createElement('div');
+        row.className = `schedule-row flex items-center justify-between rounded-md font-mono-num transition-all ${isCurrent
+          ? (isLesson
+            ? 'bg-cyan-500/30 text-white border-l-4 border-l-cyan-400 border border-cyan-400/50 font-bold'
+            : 'bg-amber-500/30 text-white border-l-4 border-l-amber-400 border border-amber-400/50 font-bold')
+          : (isLesson ? 'text-slate-300 hover:bg-white/10' : 'text-slate-500 hover:bg-white/10')}`;
+
+        if (editingScheduleIndex === index) {
+          row.innerHTML = `
+            <div class="flex items-center gap-1 min-w-0">
+              <input class="schedule-edit-input name-input" style="width: calc(82px * var(--scale))" value="${escapeHtml(slot.name)}" aria-label="Saat adı">
+              <select class="schedule-edit-select type-input" aria-label="Saat türü">
+                <option value="lesson" ${slot.type === 'lesson' ? 'selected' : ''}>Ders</option>
+                <option value="break" ${slot.type === 'break' ? 'selected' : ''}>Ara</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1">
+              <input class="schedule-edit-input start-input" type="time" value="${slot.start}" aria-label="Başlangıç">
+              <span class="text-slate-500">-</span>
+              <input class="schedule-edit-input end-input" type="time" value="${slot.end}" aria-label="Bitiş">
+              <button class="schedule-action-btn save-row-btn rounded text-emerald-300 bg-emerald-500/20 border border-emerald-500/30" title="Kaydet">✓</button>
+              <button class="schedule-action-btn cancel-row-btn rounded text-slate-300 bg-slate-700/50 border border-slate-600/50" title="İptal">×</button>
+            </div>
+          `;
+
+          row.querySelector('.save-row-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            saveScheduleRow(index, row);
+          });
+          row.querySelector('.cancel-row-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (addingScheduleIndex === index) {
+              schedule.splice(index, 1);
+              addingScheduleIndex = null;
+            }
+            editingScheduleIndex = null;
+            renderScheduleList(lastActiveSlotKey);
+          });
+          scheduleListItems.appendChild(row);
+          return;
+        }
+
+        const nameText = escapeHtml(slot.name);
+        row.innerHTML = `
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-1.5 h-1.5 shrink-0 rounded-full ${isCurrent ? 'animate-ping bg-white' : (isLesson ? 'bg-cyan-400' : 'bg-amber-400/60')}"></span>
+            <span class="truncate">${nameText}</span>
+            ${isCurrent ? '<span class="text-[9px] px-1 py-0.2 rounded bg-white/15 text-white uppercase tracking-tighter">ŞU AN</span>' : ''}
+          </span>
+          <span class="flex items-center gap-1 shrink-0 ${isCurrent ? 'text-white' : 'text-slate-400'}">
+            <span>${slot.start} - ${slot.end}</span>
+            <button class="schedule-action-btn edit-row-btn ml-1 rounded text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/25" title="Düzenle">✎</button>
+            <button class="schedule-action-btn delete-row-btn rounded text-rose-300 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/25" title="Sil">×</button>
+          </span>
+        `;
+
+        row.querySelector('.edit-row-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          editingScheduleIndex = index;
+          renderScheduleList(lastActiveSlotKey);
+        });
+        row.querySelector('.delete-row-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteScheduleRow(index);
+        });
+
+        scheduleListItems.appendChild(row);
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    async function persistSchedule() {
+      if (!(window.pywebview && window.pywebview.api)) {
+        console.error("Program kaydı için Python API hazır değil.");
+        return false;
+      }
+
+      try {
+        const result = await window.pywebview.api.save_schedule(schedule);
+        if (!result.success) {
+          alert(`Kayıt yapılamadı: ${result.error}`);
+          return false;
+        }
+        editingScheduleIndex = null;
+        addingScheduleIndex = null;
+        updateSchedule();
+        renderScheduleList(lastActiveSlotKey);
+        requestAnimationFrame(() => applyScale(currentWidth));
+        return true;
+      } catch (err) {
+        alert(`Kayıt yapılamadı: ${err}`);
+        return false;
+      }
+    }
+
+    async function saveScheduleRow(index, row) {
+      const name = row.querySelector('.name-input').value.trim();
+      const type = row.querySelector('.type-input').value;
+      const start = row.querySelector('.start-input').value;
+      const end = row.querySelector('.end-input').value;
+
+      if (!name) {
+        alert("Saat adı boş olamaz.");
+        return;
+      }
+      if (!start || !end) {
+        alert("Başlangıç ve bitiş saatlerini girin.");
+        return;
+      }
+      if (end <= start) {
+        alert("Bitiş saati başlangıç saatinden sonra olmalıdır.");
+        return;
+      }
+
+      schedule[index] = { name, type, start, end };
+      await persistSchedule();
+    }
+
+    async function deleteScheduleRow(index) {
+      if (!confirm(`"${schedule[index].name}" kaydı silinsin mi?`)) return;
+      schedule.splice(index, 1);
+      await persistSchedule();
+    }
+
+    window.setEventPreset = function (minutes) {
+      isEventRunning = false;
+      eventHasStarted = false;
+      eventFinished = false;
+      eventEndTime = null;
+      lastEventMinute = null;
+      eventTotalSeconds = minutes * 60;
+      eventRemainingSeconds = eventTotalSeconds;
+      eventStartBtn.textContent = "Başlat";
+      eventStartBtn.className = "event-chip font-mono-num font-bold rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-500/40 transition";
+      updateEventPresetLabels();
+      updateSchedule();
+    };
+
+    function updateEventPresetLabels() {
+      eventPresetButtons.forEach((button) => {
+        const minutes = button.dataset.eventMinutes;
+        button.textContent = `${eventHasStarted ? '+' : ''}${minutes}dk`;
+      });
+    }
+
+    function addEventMinutes(minutes) {
+      const wasFinished = eventFinished;
+      if (isEventRunning && eventEndTime !== null) {
+        eventRemainingSeconds = Math.max(0, Math.ceil((eventEndTime - Date.now()) / 1000));
+      }
+
+      eventTotalSeconds += minutes * 60;
+      eventRemainingSeconds += minutes * 60;
+      eventFinished = false;
+
+      if (isEventRunning) {
+        eventEndTime = Date.now() + eventRemainingSeconds * 1000;
+      }
+
+      if (wasFinished && eventRemainingSeconds > 0) {
+        isEventRunning = true;
+        eventEndTime = Date.now() + eventRemainingSeconds * 1000;
+        lastEventMinute = Math.ceil(eventRemainingSeconds / 60);
+        eventStartBtn.textContent = "Duraklat";
+        eventStartBtn.className = "event-chip font-mono-num font-bold rounded bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-500/40 transition";
+      }
+
+      updateSchedule();
+    }
+
+    eventPresetButtons.forEach((button) => {
+      button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const minutes = Number(button.dataset.eventMinutes);
+        if (eventHasStarted) {
+          addEventMinutes(minutes);
+        } else {
+          window.setEventPreset(minutes);
+        }
+      });
+    });
+
+    function applyCustomEventMinutes() {
+      const minutes = Number.parseInt(customMinInput.value, 10);
+      if (!Number.isFinite(minutes) || minutes < 1 || minutes > 180) {
+        customMinInput.value = "";
+        customMinInput.classList.remove('border-purple-400');
+        customMinInput.classList.add('border-rose-400');
+        window.setTimeout(() => {
+          customMinInput.classList.remove('border-rose-400');
+          customMinInput.classList.add('border-purple-500/30');
+        }, 700);
+        return;
+      }
+
+      if (eventHasStarted) {
+        addEventMinutes(minutes);
+      } else {
+        window.setEventPreset(minutes);
+      }
+      customMinInput.value = "";
+    }
+
+    customMinInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyCustomEventMinutes();
+      }
+    });
+
+    customMinInput.addEventListener('change', () => {
+      if (customMinInput.value !== "") {
+        applyCustomEventMinutes();
+      }
+    });
+
+    eventStartBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const shouldChimeAtStart = !eventHasStarted || eventFinished;
+      if (eventFinished) {
+        eventRemainingSeconds = eventTotalSeconds;
+        eventFinished = false;
+      }
+      isEventRunning = !isEventRunning;
+      if (isEventRunning) {
+        eventHasStarted = true;
+        lastEventMinute = Math.ceil(eventRemainingSeconds / 60);
+        resumeEventAudioContext();
+        if (shouldChimeAtStart) playEventMinuteChime();
+        // Kalan saniyeyi mevcut sistem saatine ekleyerek kesin bitiş anını kilitle
+        eventEndTime = Date.now() + (eventRemainingSeconds * 1000);
+        eventStartBtn.textContent = "Duraklat";
+        eventStartBtn.className = "event-chip font-mono-num font-bold rounded bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-500/40 transition";
+      } else {
+        // Duraklatıldığında o anki gerçek kalan saniyeyi dondur
+        if (eventEndTime) {
+          eventRemainingSeconds = Math.max(0, Math.ceil((eventEndTime - Date.now()) / 1000));
+        }
+        eventEndTime = null;
+        eventStartBtn.textContent = "Devam";
+        eventStartBtn.className = "event-chip font-mono-num font-bold rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-500/40 transition";
+      }
+      updateEventPresetLabels();
+      updateSchedule();
+    });
+
+    eventResetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isEventRunning = false;
+      eventHasStarted = false;
+      eventFinished = false;
+      eventEndTime = null;
+      lastEventMinute = null;
+      eventRemainingSeconds = eventTotalSeconds;
+      eventStartBtn.textContent = "Başlat";
+      eventStartBtn.className = "event-chip font-mono-num font-bold rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-500/40 transition";
+      updateEventPresetLabels();
+      updateSchedule();
+    });
+
+    function updateSchedule() {
+      const now = new Date();
+      const currentSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+      // 1. Ders / Teneffüs Hesaplaması (Arka planda her zaman çalışır)
+      let activeSlot = null;
+      for (const slot of schedule) {
+        const startSec = timeToSeconds(slot.start);
+        const endSec = timeToSeconds(slot.end);
+        if (currentSeconds >= startSec && currentSeconds < endSec) {
+          activeSlot = { ...slot, startSec, endSec };
+          break;
+        }
+      }
+
+      let currentSlotKey = null;
+      let lessonRemainingText = now.toLocaleTimeString('tr-TR', { hour12: false });
+
+      if (activeSlot) {
+        currentSlotKey = `${activeSlot.name}_${activeSlot.start}`;
+        if (!isInitialLoad && lastActiveSlotKey !== currentSlotKey) {
+          playBellSound();
+        }
+        lastActiveSlotKey = currentSlotKey;
+
+        const remaining = activeSlot.endSec - currentSeconds;
+        const mins = Math.floor(remaining / 60);
+        const secs = remaining % 60;
+        lessonRemainingText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      } else {
+        if (!isInitialLoad && lastActiveSlotKey !== "DERS_DISI") {
+          playBellSound();
+        }
+        lastActiveSlotKey = "DERS_DISI";
+      }
+
+      // 2. Etkinlik Sayacı Geri Sayımı (Çalışıyorsa)
+      if (isEventRunning && eventEndTime !== null) {
+        const diffMs = eventEndTime - Date.now();
+        eventRemainingSeconds = Math.max(0, Math.ceil(diffMs / 1000));
+        const currentEventMinute = Math.ceil(eventRemainingSeconds / 60);
+
+        if (lastEventMinute !== null && currentEventMinute < lastEventMinute && currentEventMinute > 0) {
+          playEventMinuteChime();
+        }
+        lastEventMinute = currentEventMinute;
+
+        if (eventRemainingSeconds === 0) {
+          isEventRunning = false;
+          eventEndTime = null;
+          eventFinished = true;
+          eventStartBtn.textContent = "Tekrar";
+          playEventAlarm();
+        }
+      }
+
+      // 3. EKRAN GÖRÜNÜMÜ: Etkinlik Sayacı Açık mı Kapalı mı?
+      if (isEventMode) {
+        // BÜYÜK ALAN: Etkinlik Sayacı | KÜÇÜK SAĞ ALAN: Dersin Bitmesine Kalan Süre
+        mainPanel.classList.remove('break-mode');
+        mainPanel.classList.add('event-mode');
+
+        const eMins = Math.floor(eventRemainingSeconds / 60);
+        const eSecs = eventRemainingSeconds % 60;
+        timerDisplay.textContent = `${String(eMins).padStart(2, '0')}:${String(eSecs).padStart(2, '0')}`;
+
+        if (eventFinished) {
+          sessionTitle.innerHTML = `ETKİNLİK SÜRESİ DOLDU`;
+          sessionTitle.className = "font-semibold tracking-wider uppercase text-rose-300 font-mono-num flex items-center gap-1.5";
+          sessionTag.textContent = "BİTTİ";
+          sessionTag.className = "font-mono-num font-medium text-rose-300 bg-rose-950/80 rounded border border-rose-500/40";
+          statusPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75";
+          statusDot.className = "relative inline-flex rounded-full h-2 w-2 bg-rose-400";
+          progressBar.style.width = "0%";
+        } else {
+          sessionTitle.innerHTML = `ETKİNLİK SAYACI <span class="opacity-60 font-normal lowercase">• ${Math.floor(eventTotalSeconds / 60)} dk</span>`;
+          sessionTitle.className = "font-semibold tracking-wider uppercase text-purple-200 font-mono-num flex items-center gap-1.5";
+          sessionTag.textContent = isEventRunning ? "ÇALIŞIYOR" : "HAZIR";
+          sessionTag.className = "font-mono-num font-medium text-purple-300 bg-purple-950/70 rounded border border-purple-500/30";
+          statusPing.className = isEventRunning ? "animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75" : "hidden";
+          statusDot.className = "relative inline-flex rounded-full h-2 w-2 bg-purple-400";
+          const ePct = eventTotalSeconds > 0 ? (eventRemainingSeconds / eventTotalSeconds) * 100 : 0;
+          progressBar.style.width = `${ePct}%`;
+          progressBar.className = "h-full bg-gradient-to-r from-fuchsia-500 via-purple-400 to-indigo-400 rounded-full transition-all duration-1000 ease-linear";
+        }
+
+        // Küçültülmüş Ders Kalan Süresi (Sağ alt köşe)
+        if (activeSlot) {
+          const shortName = activeSlot.type === "lesson" ? activeSlot.name : "ARA";
+          secondaryDisplay.innerHTML = `<span class="text-cyan-300/90">${shortName}: ${lessonRemainingText}</span>`;
+        } else {
+          secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
+        }
+
+      } else {
+        // NORMAL MOD: BÜYÜK ALAN: Ders/Teneffüs Kalan Süre | KÜÇÜK SAĞ ALAN: Anlık Saat
+        mainPanel.classList.remove('event-mode');
+        secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
+
+        if (activeSlot) {
+          const remaining = activeSlot.endSec - currentSeconds;
+          const total = activeSlot.endSec - activeSlot.startSec;
+          timerDisplay.textContent = lessonRemainingText;
+          const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
+          progressBar.style.width = `${pct}%`;
+
+          if (activeSlot.type === "lesson") {
+            mainPanel.classList.remove('break-mode');
+            sessionTitle.innerHTML = `${activeSlot.name} <span class="opacity-60 font-normal lowercase">• ${activeSlot.start}-${activeSlot.end}</span>`;
+            sessionTitle.className = "font-semibold tracking-wider uppercase text-cyan-200/90 font-mono-num flex items-center gap-1.5";
+            sessionTag.textContent = "DERS";
+            sessionTag.className = "font-mono-num font-medium text-cyan-400/80 bg-cyan-950/60 rounded border border-cyan-500/20";
+            statusPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75";
+            statusDot.className = "relative inline-flex rounded-full h-2 w-2 bg-cyan-400 neon-pulse-dot";
+            progressBar.className = "h-full bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400 progress-glow rounded-full transition-all duration-1000 ease-linear";
+          } else {
+            mainPanel.classList.add('break-mode');
+            sessionTitle.innerHTML = `${activeSlot.name} <span class="opacity-60 font-normal lowercase">• ${activeSlot.start}-${activeSlot.end}</span>`;
+            sessionTitle.className = "font-semibold tracking-wider uppercase text-amber-200/90 font-mono-num flex items-center gap-1.5";
+            sessionTag.textContent = "ARA";
+            sessionTag.className = "font-mono-num font-medium text-amber-400/90 bg-amber-950/60 rounded border border-amber-500/30";
+            statusPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+            statusDot.className = "relative inline-flex rounded-full h-2 w-2 bg-amber-400";
+            progressBar.className = "h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-1000 ease-linear";
+          }
+        } else {
+          mainPanel.classList.remove('break-mode');
+          sessionTitle.innerHTML = `DERS PROGRAMI DIŞI`;
+          sessionTitle.className = "font-semibold tracking-wider uppercase text-slate-400 font-mono-num flex items-center gap-1.5";
+          timerDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+          sessionTag.textContent = "BEKLEMEDE";
+          sessionTag.className = "font-mono-num font-medium text-slate-400 bg-slate-800/80 rounded border border-slate-700";
+          progressBar.style.width = "0%";
+        }
+      }
+
+      isInitialLoad = false;
+      if (editingScheduleIndex === null) {
+        renderScheduleList(currentSlotKey);
+      }
+    }
+
+    updateSchedule();
+    setInterval(updateSchedule, 1000);
+
+    // Etkinlik Sayacı Modunu Aç / Kapat
+    toggleEventBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isEventMode = !isEventMode;
+
+      if (isEventMode) {
+        eventBar.classList.remove('hidden');
+        toggleEventBtn.classList.add('text-purple-300', 'bg-purple-500/25');
+        toggleEventBtn.classList.remove('text-slate-400');
+      } else {
+        eventBar.classList.add('hidden');
+        toggleEventBtn.classList.remove('text-purple-300', 'bg-purple-500/25');
+        toggleEventBtn.classList.add('text-slate-400');
+      }
+      updateSchedule();
+      requestAnimationFrame(() => applyScale(currentWidth));
+    });
+
+    // Ders Saatleri Listesini Aç / Kapat
+    toggleListBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isListOpen = !isListOpen;
+
+      if (isListOpen) {
+        scheduleDrawer.classList.remove('hidden');
+        toggleListBtn.classList.add('text-cyan-400', 'bg-cyan-500/25');
+        toggleListBtn.classList.remove('text-slate-400');
+        controlsRow.classList.remove('opacity-0');
+        renderScheduleList(lastActiveSlotKey);
+        requestAnimationFrame(() => applyScale(currentWidth));
+      } else {
+        scheduleDrawer.classList.add('hidden');
+        toggleListBtn.classList.remove('text-cyan-400', 'bg-cyan-500/25');
+        toggleListBtn.classList.add('text-slate-400');
+        controlsRow.classList.add('opacity-0');
+        applyScale(currentWidth);
+      }
+    });
+
+    document.getElementById('add-schedule-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (editingScheduleIndex !== null) {
+        editingScheduleIndex = null;
+      }
+
+      const newSlot = { name: "Yeni Saat", type: "lesson", start: "08:30", end: "09:15" };
+      schedule.push(newSlot);
+      editingScheduleIndex = schedule.length - 1;
+      addingScheduleIndex = editingScheduleIndex;
+      renderScheduleList(lastActiveSlotKey);
+      requestAnimationFrame(() => applyScale(currentWidth));
+    });
+
+    document.getElementById('check-update-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      checkForUpdate(true);
+    });
+
+    openUpdateBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (updateReleaseUrl && window.pywebview) {
+        await window.pywebview.api.open_release_page(updateReleaseUrl);
+      }
+    });
+
+    document.getElementById('close-update-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      updateBanner.classList.add('hidden');
+      requestAnimationFrame(() => applyScale(currentWidth));
+    });
+
+    soundBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      soundOn.classList.toggle('hidden', isMuted);
+      soundOff.classList.toggle('hidden', !isMuted);
+      if (!isMuted) resumeEventAudioContext();
+    });
+
+    document.getElementById('ring-now-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      playBellSound();
+    });
+
+    document.getElementById('minimize-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview) {
+        window.pywebview.api.minimize_app();
+      }
+    });
+
+    document.getElementById('close-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview) {
+        window.pywebview.api.close_app();
+      }
+    });
+
+    // KÖŞEDEN BOYUTLANDIRMA
+    let resizeStartMouseX = 0;
+    let resizeStartWidth = BASE_WIDTH;
+
+    document.getElementById('resize-handle').addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      isResizing = true;
+      resizeStartMouseX = e.screenX;
+      resizeStartWidth = currentWidth;
+    });
+
+    // PENCERE SÜRÜKLEME
+    let dragStartMouseX = 0;
+    let dragStartMouseY = 0;
+    let dragStartWinX = 0;
+    let dragStartWinY = 0;
+
+    document.getElementById('widget-container').addEventListener('mousedown', async (e) => {
+      if (e.button !== 0 || isResizing) return;
+      if (e.target.closest('button') || e.target.closest('input') || e.target.closest('#controls-row') || e.target.closest('#event-bar') || e.target.closest('#schedule-drawer') || e.target.closest('#resize-handle')) return;
+
+      dragStartMouseX = e.screenX;
+      dragStartMouseY = e.screenY;
+
+      if (window.pywebview) {
+        const pos = await window.pywebview.api.get_position();
+        dragStartWinX = pos.x;
+        dragStartWinY = pos.y;
+        isDragging = true;
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isResizing) {
+        const deltaX = e.screenX - resizeStartMouseX;
+        applyScale(resizeStartWidth + deltaX);
+        return;
+      }
+      if (isDragging) {
+        const newX = dragStartWinX + (e.screenX - dragStartMouseX);
+        const newY = dragStartWinY + (e.screenY - dragStartMouseY);
+        if (window.pywebview) {
+          window.pywebview.api.move_window(newX, newY);
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      isResizing = false;
+    });
+  </script>
+</body>
+
+</html>
