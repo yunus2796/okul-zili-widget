@@ -114,6 +114,14 @@
       font-size: calc(11px * var(--scale));
     }
 
+    .schedule-confirm-btn {
+      min-width: calc(44px * var(--scale));
+      height: calc(26px * var(--scale));
+      padding: 0 calc(7px * var(--scale));
+      font-size: calc(10px * var(--scale));
+      line-height: 1;
+    }
+
     .schedule-edit-input,
     .schedule-edit-select {
       background: rgba(15, 23, 42, 0.95);
@@ -396,6 +404,10 @@
     let eventFinished = false;
     let lastEventMinute = null;
     let eventAudioContext = null;
+    let synthesizedBellAudioContext = null;
+    let synthesizedBellOscillators = [];
+    let bellPlaybackRequest = 0;
+    let bellPlaybackPending = false;
 
     const bellAudio = new Audio();
 
@@ -426,6 +438,7 @@
     const openUpdateBtn = document.getElementById('open-update-btn');
     let editingScheduleIndex = null;
     let addingScheduleIndex = null;
+    let confirmingDeleteIndex = null;
 
     function applyScale(width) {
       currentWidth = Math.max(250, Math.min(1920, width));
@@ -440,8 +453,15 @@
       let totalHeight = topHeight + eventHeight + updateHeight;
 
       if (isListOpen) {
-        const listHeight = scheduleDrawer.scrollHeight;
-        totalHeight += listHeight + Math.round(12 * currentScale);
+        const drawerStyles = getComputedStyle(scheduleDrawer);
+        const header = scheduleDrawer.firstElementChild;
+        const headerMargin = header ? Number.parseFloat(getComputedStyle(header).marginBottom) || 0 : 0;
+        const listHeight = (header ? header.offsetHeight + headerMargin : 0)
+          + scheduleListItems.scrollHeight
+          + (Number.parseFloat(drawerStyles.paddingTop) || 0)
+          + (Number.parseFloat(drawerStyles.paddingBottom) || 0)
+          + (Number.parseFloat(drawerStyles.borderTopWidth) || 0);
+        totalHeight += listHeight;
       }
 
       if (window.pywebview) {
@@ -487,7 +507,7 @@
 
     async function loadScheduleFromJSON() {
       if (isDragging || isResizing) return;
-      if (editingScheduleIndex !== null) return;
+      if (editingScheduleIndex !== null || confirmingDeleteIndex !== null) return;
       if (window.pywebview && window.pywebview.api) {
         try {
           const data = await window.pywebview.api.get_schedule();
@@ -524,7 +544,13 @@
     });
 
     function playSynthesizedBell() {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!synthesizedBellAudioContext) {
+        synthesizedBellAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const ctx = synthesizedBellAudioContext;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch((err) => console.error("Zil sesi başlatılamadı:", err));
+      }
       const notes = [523.25, 659.25, 783.99, 1046.50];
       notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
@@ -535,9 +561,32 @@
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.25 + 0.6);
         osc.connect(gain);
         gain.connect(ctx.destination);
+        synthesizedBellOscillators.push(osc);
+        osc.addEventListener('ended', () => {
+          synthesizedBellOscillators = synthesizedBellOscillators.filter((activeOsc) => activeOsc !== osc);
+        }, { once: true });
         osc.start(ctx.currentTime + i * 0.25);
         osc.stop(ctx.currentTime + i * 0.25 + 0.6);
       });
+    }
+
+    function stopBellSound() {
+      bellPlaybackRequest += 1;
+      bellPlaybackPending = false;
+      bellAudio.pause();
+      bellAudio.currentTime = 0;
+      synthesizedBellOscillators.forEach((osc) => {
+        try {
+          osc.stop();
+        } catch (err) {
+          if (err.name !== 'InvalidStateError') throw err;
+        }
+      });
+      synthesizedBellOscillators = [];
+    }
+
+    function isBellSoundPlaying() {
+      return bellPlaybackPending || (!bellAudio.paused && !bellAudio.ended) || synthesizedBellOscillators.length > 0;
     }
 
     // Etkinlik sayacı bitince çalan kısa uyarı tonu
@@ -591,10 +640,27 @@
 
     function playBellSound() {
       if (isMuted) return;
+      const request = ++bellPlaybackRequest;
+      bellPlaybackPending = true;
       bellAudio.currentTime = 0;
-      bellAudio.play().catch(() => {
-        playSynthesizedBell();
-      });
+      bellAudio.play()
+        .then(() => {
+          if (request === bellPlaybackRequest) bellPlaybackPending = false;
+        })
+        .catch(() => {
+          if (request !== bellPlaybackRequest) return;
+          bellPlaybackPending = false;
+          if (!isMuted) playSynthesizedBell();
+        });
+    }
+
+    function toggleManualBellSound() {
+      if (isMuted) return;
+      if (isBellSoundPlaying()) {
+        stopBellSound();
+      } else {
+        playBellSound();
+      }
     }
 
     function timeToSeconds(timeStr) {
@@ -617,6 +683,30 @@
             ? 'bg-cyan-500/30 text-white border-l-4 border-l-cyan-400 border border-cyan-400/50 font-bold'
             : 'bg-amber-500/30 text-white border-l-4 border-l-amber-400 border border-amber-400/50 font-bold')
           : (isLesson ? 'text-slate-300 hover:bg-white/10' : 'text-slate-500 hover:bg-white/10')}`;
+
+        if (confirmingDeleteIndex === index) {
+          row.classList.add('flex-wrap', 'gap-y-1');
+          row.innerHTML = `
+            <span class="min-w-0 flex-1 text-rose-200">Silinsin mi?</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <button class="schedule-confirm-btn cancel-delete-btn rounded text-slate-300 bg-slate-700/50 border border-slate-600/50 hover:bg-slate-600/70" title="Silme işlemini iptal et">İptal</button>
+              <button class="schedule-confirm-btn confirm-delete-btn rounded text-rose-200 bg-rose-500/25 border border-rose-500/40 hover:bg-rose-500/40" title="Kaydı sil">Sil</button>
+            </span>
+          `;
+
+          row.querySelector('.cancel-delete-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            confirmingDeleteIndex = null;
+            renderScheduleList(lastActiveSlotKey);
+            requestAnimationFrame(() => applyScale(currentWidth));
+          });
+          row.querySelector('.confirm-delete-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteScheduleRow(index);
+          });
+          scheduleListItems.appendChild(row);
+          return;
+        }
 
         if (editingScheduleIndex === index) {
           row.innerHTML = `
@@ -648,6 +738,7 @@
             }
             editingScheduleIndex = null;
             renderScheduleList(lastActiveSlotKey);
+            requestAnimationFrame(() => applyScale(currentWidth));
           });
           scheduleListItems.appendChild(row);
           return;
@@ -669,12 +760,17 @@
 
         row.querySelector('.edit-row-btn').addEventListener('click', (e) => {
           e.stopPropagation();
+          confirmingDeleteIndex = null;
           editingScheduleIndex = index;
           renderScheduleList(lastActiveSlotKey);
+          requestAnimationFrame(() => applyScale(currentWidth));
         });
         row.querySelector('.delete-row-btn').addEventListener('click', (e) => {
           e.stopPropagation();
-          deleteScheduleRow(index);
+          confirmingDeleteIndex = index;
+          editingScheduleIndex = null;
+          renderScheduleList(lastActiveSlotKey);
+          requestAnimationFrame(() => applyScale(currentWidth));
         });
 
         scheduleListItems.appendChild(row);
@@ -738,7 +834,7 @@
     }
 
     async function deleteScheduleRow(index) {
-      if (!confirm(`"${schedule[index].name}" kaydı silinsin mi?`)) return;
+      confirmingDeleteIndex = null;
       schedule.splice(index, 1);
       await persistSchedule();
     }
@@ -1017,7 +1113,7 @@
       }
 
       isInitialLoad = false;
-      if (editingScheduleIndex === null) {
+      if (editingScheduleIndex === null && confirmingDeleteIndex === null) {
         renderScheduleList(currentSlotKey);
       }
     }
@@ -1066,6 +1162,7 @@
 
     document.getElementById('add-schedule-btn').addEventListener('click', (e) => {
       e.stopPropagation();
+      confirmingDeleteIndex = null;
       if (editingScheduleIndex !== null) {
         editingScheduleIndex = null;
       }
@@ -1101,12 +1198,16 @@
       isMuted = !isMuted;
       soundOn.classList.toggle('hidden', isMuted);
       soundOff.classList.toggle('hidden', !isMuted);
-      if (!isMuted) resumeEventAudioContext();
+      if (isMuted) {
+        stopBellSound();
+      } else {
+        resumeEventAudioContext();
+      }
     });
 
     document.getElementById('ring-now-btn').addEventListener('click', (e) => {
       e.stopPropagation();
-      playBellSound();
+      toggleManualBellSound();
     });
 
     document.getElementById('minimize-btn').addEventListener('click', (e) => {
