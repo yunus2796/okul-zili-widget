@@ -8,7 +8,7 @@ import urllib.request
 import urllib.error
 import webview
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 GITHUB_REPOSITORY = "yunus2796/okul-zili-widget"
 
 def get_resource_path(relative_path):
