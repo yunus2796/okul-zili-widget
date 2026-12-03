@@ -2,10 +2,22 @@
 Okul derslerini, teneffüsleri ve özel etkinlikleri takip eden Windows masaüstü uygulaması.
 
 ## Örnek Proje Görselleri
-<img width="657" height="217" alt="Ekran görüntüsü 2026-11-29 141748" src="https://github.com/user-attachments/assets/67209af7-5990-4489-b49a-627cc86b234a" />
-<img width="657" height="170" alt="Ekran görüntüsü 2026-11-29 141811" src="https://github.com/user-attachments/assets/ce58f16b-4b8b-46fd-a45e-8afa38547373" />
-<img width="516" height="902" alt="Ekran görüntüsü 2026-11-29 141831" src="https://github.com/user-attachments/assets/db7132cb-fa6b-4818-b4ce-48d513785169" />
-<img width="657" height="217" alt="Ekran görüntüsü 2026-11-29 141726" src="https://github.com/user-attachments/assets/25cdfd42-a518-4aa6-b0fb-bfaea27a0ed8" />
+
+### 1. Etkinlik Sayacı Süresi Doldu
+
+<img width="657" height="217" alt="Etkinlik sayacı süresi doldu" src="https://github.com/user-attachments/assets/67209af7-5990-4489-b49a-627cc86b234a" />
+
+### 2. Derste Kalan Süre
+
+<img width="657" height="170" alt="Derste kalan süre" src="https://github.com/user-attachments/assets/ce58f16b-4b8b-46fd-a45e-8afa38547373" />
+
+### 3. Ders Programı Düzenleme
+
+<img width="516" height="902" alt="Ders programı düzenleme" src="https://github.com/user-attachments/assets/db7132cb-fa6b-4818-b4ce-48d513785169" />
+
+### 4. Etkinlik Sayacı Kalan Süre
+
+<img width="657" height="217" alt="Etkinlik sayacı kalan süre" src="https://github.com/user-attachments/assets/25cdfd42-a518-4aa6-b0fb-bfaea27a0ed8" />
 
 ## Özellikler
 
