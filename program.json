@@ -6,7 +6,7 @@
     "end": "09:15"
   },
   {
-    "name": "1. Tenefüs",
+    "name": "1. Teneffüs",
     "type": "break",
     "start": "09:15",
     "end": "09:25"
@@ -18,7 +18,7 @@
     "end": "10:10"
   },
   {
-    "name": "2. Tenefüs",
+    "name": "2. Teneffüs",
     "type": "break",
     "start": "10:10",
     "end": "10:20"
@@ -30,7 +30,7 @@
     "end": "11:05"
   },
   {
-    "name": "3. Tenefüs",
+    "name": "3. Teneffüs",
     "type": "break",
     "start": "11:05",
     "end": "11:15"
@@ -54,7 +54,7 @@
     "end": "13:45"
   },
   {
-    "name": "1. Tenefüs",
+    "name": "1. Teneffüs",
     "type": "break",
     "start": "13:45",
     "end": "13:55"
@@ -66,7 +66,7 @@
     "end": "14:40"
   },
   {
-    "name": "2. Tenefüs",
+    "name": "2. Teneffüs",
     "type": "break",
     "start": "14:40",
     "end": "14:50"
@@ -78,7 +78,7 @@
     "end": "15:25"
   },
   {
-    "name": "3. Tenefüs",
+    "name": "3. Teneffüs",
     "type": "break",
     "start": "15:25",
     "end": "15:35"
@@ -93,6 +93,6 @@
     "name": "Yeni Saat",
     "type": "lesson",
     "start": "19:40",
-    "end": "20:00"
+    "end": "20:56"
   }
 ]
