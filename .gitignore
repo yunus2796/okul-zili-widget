@@ -4,4 +4,7 @@ __pycache__/
 build/
 dist/
 installer_output/
+msix_build/
+store_assets/
+*.msix
 settings.json
