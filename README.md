@@ -8,24 +8,6 @@ Uygulamayı doğrudan **Microsoft Store** üzerinden ücretsiz ve güvenli şeki
 
 - **[Microsoft Store’dan İndir — Okul Zili Widget](https://apps.microsoft.com/store/detail/9N449CV839Q1?cid=DevShareMCLPCS)**
 
-## Örnek Proje Görselleri
-
-### 1. Etkinlik Sayacı Süresi Doldu
-
-<img width="657" height="217" alt="Etkinlik sayacı süresi doldu" src="https://github.com/user-attachments/assets/67209af7-5990-4489-b49a-627cc86b234a" />
-
-### 2. Derste Kalan Süre
-
-<img width="657" height="170" alt="Derste kalan süre" src="https://github.com/user-attachments/assets/ce58f16b-4b8b-46fd-a45e-8afa38547373" />
-
-### 3. Ders Programı Düzenleme
-
-<img width="516" height="902" alt="Ders programı düzenleme" src="https://github.com/user-attachments/assets/db7132cb-fa6b-4818-b4ce-48d513785169" />
-
-### 4. Etkinlik Sayacı Kalan Süre
-
-<img width="657" height="217" alt="Etkinlik sayacı kalan süre" src="https://github.com/user-attachments/assets/25cdfd42-a518-4aa6-b0fb-bfaea27a0ed8" />
-
 ## Özellikler
 
 - **Ders & Teneffüs Takibi:** Ders ve teneffüs geçişlerinde otomatik zil çalar, ders dışı saatlerde sıradaki dersi ve kalan süreyi gösterir.
