@@ -10,6 +10,10 @@ let isMuted = false;
 let isOnTop = true;
 let currentOpacity = 1.0;
 let currentVolume = 1.0;
+let activeDays = [1, 2, 3, 4, 5, 6, 7];
+let isEventMinuteChimeEnabled = true;
+let isBoardMode = false;
+let widthBeforeBoardMode = BASE_WIDTH;
 let isSettingsOpen = false;
 let isDragging = false;
 let isResizing = false;
@@ -63,6 +67,7 @@ const soundOff = document.getElementById('sound-icon-off');
 const soundBtnLabel = document.getElementById('sound-btn-label');
 const toggleListBtn = document.getElementById('toggle-list-btn');
 const toggleEventBtn = document.getElementById('toggle-event-btn');
+const boardModeBtn = document.getElementById('board-mode-btn');
 const pinBtn = document.getElementById('pin-btn');
 const settingsBtn = document.getElementById('settings-btn');
 const settingsPanel = document.getElementById('settings-panel');
@@ -70,16 +75,31 @@ const opacitySlider = document.getElementById('opacity-slider');
 const opacityValue = document.getElementById('opacity-value');
 const volumeSlider = document.getElementById('volume-slider');
 const volumeValue = document.getElementById('volume-value');
+const dayChips = document.querySelectorAll('.day-chip');
 const soundPreviewButtons = document.querySelectorAll('.sound-preview-btn');
 const soundChooseButtons = document.querySelectorAll('.sound-choose-btn');
 const soundResetButtons = document.querySelectorAll('.sound-reset-btn');
 const eventBar = document.getElementById('event-bar');
+const eventChimeBtn = document.getElementById('event-chime-btn');
 const eventStartBtn = document.getElementById('event-start-btn');
 const eventResetBtn = document.getElementById('event-reset-btn');
 const customMinInput = document.getElementById('custom-min-input');
 const eventPresetButtons = document.querySelectorAll('.event-preset');
 const scheduleDrawer = document.getElementById('schedule-drawer');
 const scheduleListItems = document.getElementById('schedule-list-items');
+const profileSelect = document.getElementById('profile-select');
+const newProfileBtn = document.getElementById('new-profile-btn');
+const deleteProfileBtn = document.getElementById('delete-profile-btn');
+const newProfileRow = document.getElementById('new-profile-row');
+const newProfileInput = document.getElementById('new-profile-input');
+const saveProfileBtn = document.getElementById('save-profile-btn');
+const cancelProfileBtn = document.getElementById('cancel-profile-btn');
+const importScheduleBtn = document.getElementById('import-schedule-btn');
+const exportScheduleBtn = document.getElementById('export-schedule-btn');
+const toggleWizardBtn = document.getElementById('toggle-wizard-btn');
+const wizardPanel = document.getElementById('wizard-panel');
+const wizardApplyBtn = document.getElementById('wizard-apply-btn');
+const wizardCancelBtn = document.getElementById('wizard-cancel-btn');
 const controlsRow = document.getElementById('controls-row');
 const toastBanner = document.getElementById('toast-banner');
 const toastMessage = document.getElementById('toast-message');
@@ -163,6 +183,55 @@ function applyVolumeUI() {
   applyAudioVolume();
 }
 
+function applyActiveDaysUI() {
+  dayChips.forEach((chip) => {
+    const dayNum = Number(chip.dataset.day);
+    chip.classList.toggle('active', activeDays.includes(dayNum));
+  });
+}
+
+function applyEventChimeUI() {
+  eventChimeBtn.textContent = isEventMinuteChimeEnabled ? 'Dk: Açık' : 'Dk: Kapalı';
+  eventChimeBtn.className = `event-chip ${isEventMinuteChimeEnabled ? 'chip-purple' : 'chip-slate'} font-mono-num`;
+}
+
+function applyBoardModeUI() {
+  boardModeBtn.classList.toggle('active-cyan', isBoardMode);
+  boardModeBtn.title = isBoardMode ? "Normal Boyuta Dön (F)" : "Büyük Tahta Modu (F)";
+}
+
+function isTodayActiveDay(date = new Date()) {
+  const jsDay = date.getDay(); // 0=Sun, 1=Mon..6=Sat
+  const isoDay = jsDay === 0 ? 7 : jsDay;
+  return activeDays.includes(isoDay);
+}
+
+function renderProfilesUI(activeName, names) {
+  if (!profileSelect) return;
+  profileSelect.innerHTML = '';
+  const list = Array.isArray(names) && names.length ? names : ['Varsayılan'];
+  list.forEach((name) => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    if (name === activeName) opt.selected = true;
+    profileSelect.appendChild(opt);
+  });
+  deleteProfileBtn.classList.toggle('hidden', list.length <= 1);
+}
+
+async function loadProfiles() {
+  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.get_profiles)) return;
+  try {
+    const info = await window.pywebview.api.get_profiles();
+    if (info && Array.isArray(info.names)) {
+      renderProfilesUI(info.active, info.names);
+    }
+  } catch (err) {
+    console.error("Profiller yüklenemedi:", err);
+  }
+}
+
 const DEFAULT_SOUND_NAMES = {
   lesson: 'custom_lesson_bell.mp3',
   break: 'custom_break_bell.mp3',
@@ -218,18 +287,24 @@ function applyScale(width) {
 
   if (isListOpen) {
     const drawerStyles = getComputedStyle(scheduleDrawer);
-    const header = scheduleDrawer.firstElementChild;
-    const headerMargin = header ? Number.parseFloat(getComputedStyle(header).marginBottom) || 0 : 0;
-    const naturalListHeight = (header ? header.offsetHeight + headerMargin : 0)
-      + scheduleListItems.scrollHeight
+    let childrenHeight = 0;
+    Array.from(scheduleDrawer.children).forEach((child) => {
+      if (child.classList.contains('hidden')) return;
+      const st = getComputedStyle(child);
+      const mb = Number.parseFloat(st.marginBottom) || 0;
+      const mt = Number.parseFloat(st.marginTop) || 0;
+      const h = child === scheduleListItems ? child.scrollHeight : child.offsetHeight;
+      childrenHeight += h + mt + mb;
+    });
+    const naturalListHeight = childrenHeight
       + (Number.parseFloat(drawerStyles.paddingTop) || 0)
       + (Number.parseFloat(drawerStyles.paddingBottom) || 0)
       + (Number.parseFloat(drawerStyles.borderTopWidth) || 0);
 
     const availHeight = (window.screen && window.screen.availHeight) ? window.screen.availHeight : 768;
     const maxDrawerHeight = Math.min(
-      Math.round(320 * currentScale),
-      Math.max(160, availHeight - totalHeight - 80)
+      Math.round(360 * currentScale),
+      Math.max(180, availHeight - totalHeight - 80)
     );
     const cappedListHeight = Math.min(naturalListHeight, maxDrawerHeight);
     scheduleDrawer.style.maxHeight = `${maxDrawerHeight}px`;
@@ -291,11 +366,22 @@ window.addEventListener('pywebviewready', async () => {
             currentVolume = Number(settings.volume);
             applyVolumeUI();
           }
+          if (Array.isArray(settings.active_days)) {
+            activeDays = settings.active_days.map(Number);
+            applyActiveDaysUI();
+          }
+          if (settings.event_minute_chime !== undefined) {
+            isEventMinuteChimeEnabled = Boolean(settings.event_minute_chime);
+            applyEventChimeUI();
+          }
           if (Number.isFinite(Number(settings.width))) {
+            widthBeforeBoardMode = Number(settings.width);
             applyScale(Number(settings.width));
           }
         }
       }
+
+      await loadProfiles();
 
       if (window.pywebview.api.get_all_audio) {
         const allAudio = await window.pywebview.api.get_all_audio();
@@ -398,8 +484,11 @@ function resumeEventAudioContext() {
 }
 
 function playEventMinuteChime() {
-  if (isMuted || currentVolume <= 0) return;
+  if (isMuted || currentVolume <= 0 || !isEventMinuteChimeEnabled) return;
   const ctx = getEventAudioContext();
+  if (ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';
@@ -927,9 +1016,10 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
 
   let currentSlotKey = null;
   let lessonRemainingText = now.toLocaleTimeString('tr-TR', { hour12: false });
+  const todayActive = isTodayActiveDay(now);
   const nextKey = activeSlot ? `${activeSlot.name}_${activeSlot.start}` : "DERS_DISI";
 
-  if (!isInitialLoad && !suppressBell && lastActiveSlotKey !== null && lastActiveSlotKey !== nextKey) {
+  if (todayActive && !isInitialLoad && !suppressBell && lastActiveSlotKey !== null && lastActiveSlotKey !== nextKey) {
     const transitionId = `${formatDateKey(now)}_${lastActiveSlotKey}_to_${nextKey}`;
     const bellSlot = (activeSlot && activeSlot.type === 'lesson') ? 'lesson' : 'break';
     triggerTransitionBell(transitionId, bellSlot);
@@ -1023,7 +1113,20 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
       }
     }
 
-    if (activeSlot) {
+    if (!todayActive) {
+      mainPanel.classList.remove('break-mode');
+      mainPanel.classList.add('idle-mode');
+      sessionTitle.textContent = 'BUGÜN ZİL KAPALI';
+      sessionTitle.className = 'font-mono-num theme-idle';
+      timerDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      sessionTag.textContent = 'PASİF GÜN';
+      sessionTag.className = 'font-mono-num tag-idle';
+      statusPing.className = 'hidden';
+      statusDot.className = 'status-dot status-idle';
+      progressBar.style.width = '0%';
+      progressBar.className = 'bar-cyan';
+      secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
+    } else if (activeSlot) {
       const shortName = activeSlot.type === "lesson" ? escapeHtml(activeSlot.name) : "ARA";
       secondaryDisplay.innerHTML = `<span class="secondary-accent">${shortName}: ${lessonRemainingText}</span>`;
     } else {
@@ -1034,7 +1137,20 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
     mainPanel.classList.remove('event-mode');
     sessionTitle.title = '';
 
-    if (activeSlot) {
+    if (!todayActive) {
+      mainPanel.classList.remove('break-mode');
+      mainPanel.classList.add('idle-mode');
+      sessionTitle.textContent = 'BUGÜN ZİL KAPALI';
+      sessionTitle.className = 'font-mono-num theme-idle';
+      timerDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      sessionTag.textContent = 'PASİF GÜN';
+      sessionTag.className = 'font-mono-num tag-idle';
+      statusPing.className = 'hidden';
+      statusDot.className = 'status-dot status-idle';
+      progressBar.style.width = '0%';
+      progressBar.className = 'bar-cyan';
+      secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
+    } else if (activeSlot) {
       mainPanel.classList.remove('idle-mode');
       secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
       const remaining = activeSlot.endSec - currentSeconds;
@@ -1351,6 +1467,272 @@ soundResetButtons.forEach((btn) => {
   });
 });
 
+// Büyük Tahta (Sınav) Modu
+function toggleBoardMode() {
+  isBoardMode = !isBoardMode;
+  if (isBoardMode) {
+    widthBeforeBoardMode = currentWidth;
+    const availW = (window.screen && window.screen.availWidth) ? window.screen.availWidth : 1366;
+    const boardWidth = Math.max(640, Math.min(960, Math.round(availW * 0.62)));
+    applyScale(boardWidth);
+    showToast("Büyük tahta modu açık (F veya Esc ile çık)", 'info', 2000);
+  } else {
+    applyScale(widthBeforeBoardMode);
+  }
+  applyBoardModeUI();
+}
+
+boardModeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleBoardMode();
+});
+
+// Etkinlik Sayacı Dakika Sesi Aç / Kapat
+eventChimeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  isEventMinuteChimeEnabled = !isEventMinuteChimeEnabled;
+  applyEventChimeUI();
+  saveAppSettings({ event_minute_chime: isEventMinuteChimeEnabled });
+  showToast(isEventMinuteChimeEnabled ? "Dakika başı ses: Açık" : "Dakika başı ses: Kapalı", 'info', 1800);
+});
+
+// Aktif Günler Seçimi
+dayChips.forEach((chip) => {
+  chip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const dayNum = Number(chip.dataset.day);
+    if (activeDays.includes(dayNum)) {
+      activeDays = activeDays.filter((d) => d !== dayNum);
+    } else {
+      activeDays = [...activeDays, dayNum].sort((a, b) => a - b);
+    }
+    applyActiveDaysUI();
+    saveAppSettings({ active_days: activeDays });
+    updateSchedule(false, true);
+  });
+});
+
+// Profil Yönetimi & Dışa / İçe Aktar
+profileSelect.addEventListener('change', async (e) => {
+  e.stopPropagation();
+  const target = profileSelect.value;
+  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.switch_profile)) return;
+  const res = await window.pywebview.api.switch_profile(target);
+  if (!res || !res.success) {
+    showToast(`Profil değiştirilemedi: ${res ? res.error : ''}`, 'error', 3000);
+    return;
+  }
+  schedule = Array.isArray(res.schedule) ? res.schedule : [];
+  lastScheduleSignature = JSON.stringify(schedule);
+  editingScheduleIndex = null;
+  addingScheduleIndex = null;
+  confirmingDeleteIndex = null;
+  renderProfilesUI(res.active, res.names);
+  updateSchedule(true, true);
+  showToast(`Aktif profil: ${res.active}`, 'success', 2000);
+  requestAnimationFrame(() => applyScale(currentWidth));
+});
+
+newProfileBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  newProfileRow.classList.remove('hidden');
+  newProfileInput.value = '';
+  newProfileInput.focus();
+  requestAnimationFrame(() => applyScale(currentWidth));
+});
+
+cancelProfileBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  newProfileRow.classList.add('hidden');
+  requestAnimationFrame(() => applyScale(currentWidth));
+});
+
+async function submitNewProfile() {
+  const name = newProfileInput.value.trim();
+  if (!name) {
+    showToast("Profil adı boş olamaz.", 'error', 2200);
+    return;
+  }
+  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.create_profile)) return;
+  const res = await window.pywebview.api.create_profile(name, true);
+  if (!res || !res.success) {
+    showToast(res ? res.error : "Profil oluşturulamadı", 'error', 3000);
+    return;
+  }
+  newProfileRow.classList.add('hidden');
+  schedule = Array.isArray(res.schedule) ? res.schedule : [];
+  lastScheduleSignature = JSON.stringify(schedule);
+  renderProfilesUI(res.active, res.names);
+  updateSchedule(true, true);
+  showToast(`Profil oluşturuldu: ${res.active}`, 'success', 2200);
+  requestAnimationFrame(() => applyScale(currentWidth));
+}
+
+saveProfileBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  submitNewProfile();
+});
+
+newProfileInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitNewProfile();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    newProfileRow.classList.add('hidden');
+    requestAnimationFrame(() => applyScale(currentWidth));
+  }
+});
+
+deleteProfileBtn.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const target = profileSelect.value;
+  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.delete_profile)) return;
+  const res = await window.pywebview.api.delete_profile(target);
+  if (!res || !res.success) {
+    showToast(res ? res.error : "Profil silinemedi", 'error', 3000);
+    return;
+  }
+  schedule = Array.isArray(res.schedule) ? res.schedule : [];
+  lastScheduleSignature = JSON.stringify(schedule);
+  renderProfilesUI(res.active, res.names);
+  updateSchedule(true, true);
+  showToast(`"${target}" profili silindi.`, 'info', 2200);
+  requestAnimationFrame(() => applyScale(currentWidth));
+});
+
+exportScheduleBtn.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.export_schedule_json)) return;
+  const res = await window.pywebview.api.export_schedule_json();
+  if (!res || res.cancelled) return;
+  if (!res.success) {
+    showToast(`Dışa aktarılamadı: ${res.error}`, 'error', 3500);
+    return;
+  }
+  showToast(`Dışa aktarıldı: ${res.filename}`, 'success', 2500);
+});
+
+importScheduleBtn.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.import_schedule_json)) return;
+  const res = await window.pywebview.api.import_schedule_json();
+  if (!res || res.cancelled) return;
+  if (!res.success) {
+    showToast(`İçe aktarılamadı: ${res.error}`, 'error', 4000);
+    return;
+  }
+  schedule = Array.isArray(res.schedule) ? res.schedule : [];
+  lastScheduleSignature = JSON.stringify(schedule);
+  editingScheduleIndex = null;
+  addingScheduleIndex = null;
+  confirmingDeleteIndex = null;
+  updateSchedule(true, true);
+  showToast(`İçe aktarıldı: ${res.filename}`, 'success', 2500);
+  requestAnimationFrame(() => applyScale(currentWidth));
+});
+
+// Otomatik Program Oluşturucu Sihirbazı
+function minutesToTimeStr(totalMinutes) {
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+toggleWizardBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  wizardPanel.classList.toggle('hidden');
+  toggleWizardBtn.classList.toggle('active-purple', !wizardPanel.classList.contains('hidden'));
+  requestAnimationFrame(() => applyScale(currentWidth));
+});
+
+wizardCancelBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  wizardPanel.classList.add('hidden');
+  toggleWizardBtn.classList.remove('active-purple');
+  requestAnimationFrame(() => applyScale(currentWidth));
+});
+
+wizardApplyBtn.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const startStr = document.getElementById('wiz-start').value;
+  const lessonCount = Number.parseInt(document.getElementById('wiz-count').value, 10);
+  const lessonMin = Number.parseInt(document.getElementById('wiz-lesson').value, 10);
+  const breakMin = Number.parseInt(document.getElementById('wiz-break').value, 10);
+  const lunchAfter = Number.parseInt(document.getElementById('wiz-lunch-after').value, 10) || 0;
+  const lunchMin = Number.parseInt(document.getElementById('wiz-lunch-min').value, 10) || 45;
+
+  if (!startStr || !Number.isFinite(lessonCount) || lessonCount < 1 || lessonCount > 16) {
+    showToast("Geçerli bir başlangıç saati ve ders sayısı (1-16) girin.", 'error', 3000);
+    return;
+  }
+  if (!Number.isFinite(lessonMin) || lessonMin < 5 || !Number.isFinite(breakMin) || breakMin < 1) {
+    showToast("Ders ve teneffüs sürelerini kontrol edin.", 'error', 3000);
+    return;
+  }
+
+  const [sh, sm] = startStr.split(':').map(Number);
+  let cursor = sh * 60 + sm;
+  const generated = [];
+
+  for (let i = 1; i <= lessonCount; i++) {
+    const lessonEnd = cursor + lessonMin;
+    if (lessonEnd >= 24 * 60) {
+      showToast("Oluşturulan program gün sonunu (23:59) aşıyor.", 'error', 3500);
+      return;
+    }
+    generated.push({
+      name: `${i}. Ders`,
+      type: 'lesson',
+      start: minutesToTimeStr(cursor),
+      end: minutesToTimeStr(lessonEnd),
+    });
+    cursor = lessonEnd;
+
+    if (i < lessonCount) {
+      if (lunchAfter > 0 && i === lunchAfter) {
+        const lunchEnd = cursor + lunchMin;
+        if (lunchEnd >= 24 * 60) {
+          showToast("Öğle arası gün sonunu (23:59) aşıyor.", 'error', 3500);
+          return;
+        }
+        generated.push({
+          name: 'Öğle Arası',
+          type: 'break',
+          start: minutesToTimeStr(cursor),
+          end: minutesToTimeStr(lunchEnd),
+        });
+        cursor = lunchEnd;
+      } else {
+        const breakEnd = cursor + breakMin;
+        if (breakEnd >= 24 * 60) {
+          showToast("Teneffüs gün sonunu (23:59) aşıyor.", 'error', 3500);
+          return;
+        }
+        generated.push({
+          name: `${i}. Teneffüs`,
+          type: 'break',
+          start: minutesToTimeStr(cursor),
+          end: minutesToTimeStr(breakEnd),
+        });
+        cursor = breakEnd;
+      }
+    }
+  }
+
+  schedule = generated;
+  editingScheduleIndex = null;
+  addingScheduleIndex = null;
+  confirmingDeleteIndex = null;
+  const ok = await persistSchedule(`${lessonCount} derslik program oluşturuldu.`);
+  if (ok) {
+    wizardPanel.classList.add('hidden');
+    toggleWizardBtn.classList.remove('active-purple');
+    requestAnimationFrame(() => applyScale(currentWidth));
+  }
+});
+
 // KLAVYE KISAYOLLARI
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -1377,6 +1759,12 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 't' || e.key === 'T') {
     e.preventDefault();
     pinBtn.click();
+  } else if (e.key === 'f' || e.key === 'F') {
+    e.preventDefault();
+    toggleBoardMode();
+  } else if (e.key === 'Escape' && isBoardMode) {
+    e.preventDefault();
+    toggleBoardMode();
   }
 });
 
@@ -1442,10 +1830,42 @@ document.getElementById('widget-container').addEventListener('mousedown', async 
   }
 });
 
+let dragRafPending = false;
+let pendingMoveX = null;
+let pendingMoveY = null;
+let resizeRafPending = false;
+let pendingResizeWidth = null;
+
+function finishPointerInteraction() {
+  if (isDragging && lastDraggedX !== null && lastDraggedY !== null) {
+    saveAppSettings({ x: lastDraggedX, y: lastDraggedY });
+  }
+  if (isResizing && !isBoardMode) {
+    saveAppSettings({ width: Math.round(currentWidth) });
+  }
+  isDragging = false;
+  isResizing = false;
+  lastDraggedX = null;
+  lastDraggedY = null;
+}
+
 window.addEventListener('mousemove', (e) => {
   if (isResizing) {
+    if (isBoardMode) {
+      isBoardMode = false;
+      applyBoardModeUI();
+    }
     const deltaX = e.screenX - resizeStartMouseX;
-    applyScale(resizeStartWidth + deltaX);
+    pendingResizeWidth = resizeStartWidth + deltaX;
+    if (!resizeRafPending) {
+      resizeRafPending = true;
+      requestAnimationFrame(() => {
+        resizeRafPending = false;
+        if (isResizing && pendingResizeWidth !== null) {
+          applyScale(pendingResizeWidth);
+        }
+      });
+    }
     return;
   }
   if (isDragging) {
@@ -1453,21 +1873,19 @@ window.addEventListener('mousemove', (e) => {
     const newY = dragStartWinY + (e.screenY - dragStartMouseY);
     lastDraggedX = newX;
     lastDraggedY = newY;
-    if (window.pywebview) {
-      window.pywebview.api.move_window(newX, newY);
+    pendingMoveX = newX;
+    pendingMoveY = newY;
+    if (!dragRafPending) {
+      dragRafPending = true;
+      requestAnimationFrame(() => {
+        dragRafPending = false;
+        if (isDragging && pendingMoveX !== null && pendingMoveY !== null && window.pywebview) {
+          window.pywebview.api.move_window(pendingMoveX, pendingMoveY);
+        }
+      });
     }
   }
 });
 
-window.addEventListener('mouseup', () => {
-  if (isDragging && lastDraggedX !== null && lastDraggedY !== null) {
-    saveAppSettings({ x: lastDraggedX, y: lastDraggedY });
-  }
-  if (isResizing) {
-    saveAppSettings({ width: Math.round(currentWidth) });
-  }
-  isDragging = false;
-  isResizing = false;
-  lastDraggedX = null;
-  lastDraggedY = null;
-});
+window.addEventListener('mouseup', finishPointerInteraction);
+window.addEventListener('blur', finishPointerInteraction);

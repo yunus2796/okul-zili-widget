@@ -38,6 +38,8 @@ DEFAULT_SETTINGS = {
     "on_top": True,
     "opacity": 1.0,
     "volume": 1.0,
+    "active_days": [1, 2, 3, 4, 5, 6, 7],
+    "event_minute_chime": True,
     "lesson_bell_path": "",
     "lesson_bell_name": "",
     "break_bell_path": "",
@@ -98,7 +100,7 @@ def _time_to_seconds(time_str):
     return h * 3600 + m * 60
 
 
-def _compute_slot_state(schedule, now=None):
+def _compute_slot_info(schedule, now=None):
     if now is None:
         now = datetime.now()
     current_seconds = now.hour * 3600 + now.minute * 60 + now.second
@@ -109,12 +111,18 @@ def _compute_slot_state(schedule, now=None):
         except Exception:
             continue
         if start_sec <= current_seconds < end_sec:
-            return f"{slot['name']}_{slot['start']}", slot.get("type", "lesson")
-    return "DERS_DISI", "break"
+            remaining = end_sec - current_seconds
+            return f"{slot['name']}_{slot['start']}", slot.get("type", "lesson"), slot["name"], remaining
+    return "DERS_DISI", "break", None, 0
+
+
+def _compute_slot_state(schedule, now=None):
+    key, slot_type, _, _ = _compute_slot_info(schedule, now)
+    return key, slot_type
 
 
 def _compute_slot_key(schedule, now=None):
-    key, _ = _compute_slot_state(schedule, now)
+    key, _, _, _ = _compute_slot_info(schedule, now)
     return key
 
 
@@ -141,6 +149,7 @@ class WidgetAPI:
     def __init__(self):
         self._tray_icon = None
         self._tray_hint_shown = False
+        self._last_tray_text = ""
         self._data_dir = None
         self._schedule_lock = threading.Lock()
         self._cached_schedule = []
@@ -183,6 +192,9 @@ class WidgetAPI:
 
     def get_schedule_path(self):
         return os.path.join(self.get_app_directory(), "program.json")
+
+    def get_profiles_path(self):
+        return os.path.join(self.get_app_directory(), "profiles.json")
 
     def get_settings_path(self):
         return os.path.join(self.get_app_directory(), "settings.json")
@@ -227,6 +239,12 @@ class WidgetAPI:
             volume = DEFAULT_SETTINGS["volume"]
         volume = round(max(0.0, min(1.0, volume)), 2)
 
+        raw_days = settings.get("active_days", DEFAULT_SETTINGS["active_days"])
+        if isinstance(raw_days, list):
+            active_days = sorted({int(d) for d in raw_days if isinstance(d, (int, float)) and 1 <= int(d) <= 7})
+        else:
+            active_days = list(DEFAULT_SETTINGS["active_days"])
+
         # Eski bell_path ayarını geriye dönük uyumlu olarak lesson_bell_path'e taşı
         legacy_bell_path = str(settings.get("bell_path", "") or "").strip()
         legacy_bell_name = str(settings.get("bell_display_name", "") or "").strip()
@@ -241,6 +259,8 @@ class WidgetAPI:
             "on_top": bool(settings.get("on_top", True)),
             "opacity": opacity,
             "volume": volume,
+            "active_days": active_days,
+            "event_minute_chime": bool(settings.get("event_minute_chime", True)),
             "lesson_bell_path": lesson_bell_path,
             "lesson_bell_name": lesson_bell_name,
             "break_bell_path": str(settings.get("break_bell_path", "") or "").strip(),
@@ -273,6 +293,8 @@ class WidgetAPI:
             "on_top",
             "opacity",
             "volume",
+            "active_days",
+            "event_minute_chime",
             "lesson_bell_path",
             "lesson_bell_name",
             "break_bell_path",
@@ -443,24 +465,206 @@ class WidgetAPI:
         })
         return self.get_sound_audio(slot)
 
-    def get_schedule(self):
-        loaded = []
+    def _read_raw_schedule_file(self):
         json_path = self.get_schedule_path()
         if os.path.exists(json_path):
             try:
                 with open(json_path, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
+                    data = json.load(f)
+                if isinstance(data, list):
+                    return data
             except Exception as e:
                 print("JSON okuma hatası:", e)
-        else:
-            bundled_path = get_resource_path("program.json")
-            if os.path.exists(bundled_path):
-                try:
-                    with open(bundled_path, "r", encoding="utf-8") as f:
-                        loaded = json.load(f)
-                except Exception as e:
-                    print("JSON okuma hatası:", e)
 
+        bundled_path = get_resource_path("program.json")
+        if os.path.exists(bundled_path):
+            try:
+                with open(bundled_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, list):
+                    return data
+            except Exception as e:
+                print("JSON okuma hatası:", e)
+        return []
+
+    def _load_profiles_store(self):
+        profiles_path = self.get_profiles_path()
+        if os.path.exists(profiles_path):
+            try:
+                with open(profiles_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if (
+                    isinstance(data, dict)
+                    and isinstance(data.get("profiles"), dict)
+                    and len(data["profiles"]) > 0
+                ):
+                    active = str(data.get("active", "")).strip()
+                    if active not in data["profiles"]:
+                        active = next(iter(data["profiles"].keys()))
+                    return {"active": active, "profiles": data["profiles"]}
+            except Exception as e:
+                print("Profiller okunamadı:", e)
+
+        initial_slots = self._read_raw_schedule_file()
+        store = {"active": "Varsayılan", "profiles": {"Varsayılan": initial_slots}}
+        try:
+            _atomic_write_json(profiles_path, store)
+        except Exception:
+            pass
+        return store
+
+    def _save_profiles_store(self, store):
+        _atomic_write_json(self.get_profiles_path(), store)
+        active_slots = store["profiles"].get(store["active"], [])
+        _atomic_write_json(self.get_schedule_path(), active_slots)
+        with self._schedule_lock:
+            self._cached_schedule = list(active_slots)
+            self._watcher_last_slot_key = _compute_slot_key(self._cached_schedule)
+
+    def get_profiles(self):
+        store = self._load_profiles_store()
+        return {
+            "active": store["active"],
+            "names": list(store["profiles"].keys()),
+        }
+
+    def switch_profile(self, name):
+        target = str(name or "").strip()
+        store = self._load_profiles_store()
+        if target not in store["profiles"]:
+            return {"success": False, "error": "Profil bulunamadı"}
+
+        store["active"] = target
+        try:
+            self._save_profiles_store(store)
+            return {
+                "success": True,
+                "active": target,
+                "names": list(store["profiles"].keys()),
+                "schedule": store["profiles"][target],
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def create_profile(self, name, copy_current=True):
+        clean_name = str(name or "").strip()
+        if not clean_name:
+            return {"success": False, "error": "Profil adı boş olamaz"}
+        if len(clean_name) > 32:
+            return {"success": False, "error": "Profil adı en fazla 32 karakter olabilir"}
+
+        store = self._load_profiles_store()
+        if clean_name in store["profiles"]:
+            return {"success": False, "error": "Bu adda bir profil zaten var"}
+
+        base_slots = list(store["profiles"].get(store["active"], [])) if copy_current else []
+        store["profiles"][clean_name] = base_slots
+        store["active"] = clean_name
+        try:
+            self._save_profiles_store(store)
+            return {
+                "success": True,
+                "active": clean_name,
+                "names": list(store["profiles"].keys()),
+                "schedule": base_slots,
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def delete_profile(self, name):
+        target = str(name or "").strip()
+        store = self._load_profiles_store()
+        if target not in store["profiles"]:
+            return {"success": False, "error": "Profil bulunamadı"}
+        if len(store["profiles"]) <= 1:
+            return {"success": False, "error": "En az bir profil kalmalıdır"}
+
+        del store["profiles"][target]
+        if store["active"] == target:
+            store["active"] = next(iter(store["profiles"].keys()))
+
+        try:
+            self._save_profiles_store(store)
+            return {
+                "success": True,
+                "active": store["active"],
+                "names": list(store["profiles"].keys()),
+                "schedule": store["profiles"][store["active"]],
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def export_schedule_json(self):
+        if not webview.windows:
+            return {"success": False, "error": "Pencere hazır değil"}
+
+        store = self._load_profiles_store()
+        active_name = store["active"]
+        slots = store["profiles"].get(active_name, [])
+        safe_filename = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_name).strip("_") or "program"
+
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "SAVE", webview.SAVE_DIALOG)
+        try:
+            selection = webview.windows[0].create_file_dialog(
+                dialog_type,
+                save_filename=f"okul_zili_{safe_filename}.json",
+                file_types=("JSON Dosyaları (*.json)", "Tüm Dosyalar (*.*)"),
+            )
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+        if not selection:
+            return {"success": True, "cancelled": True}
+
+        target_path = selection[0] if isinstance(selection, (list, tuple)) else str(selection)
+        if not target_path:
+            return {"success": True, "cancelled": True}
+        if not target_path.lower().endswith(".json"):
+            target_path += ".json"
+
+        try:
+            _atomic_write_json(target_path, slots)
+            return {"success": True, "cancelled": False, "path": target_path, "filename": os.path.basename(target_path)}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def import_schedule_json(self):
+        if not webview.windows:
+            return {"success": False, "error": "Pencere hazır değil"}
+
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", webview.OPEN_DIALOG)
+        try:
+            selection = webview.windows[0].create_file_dialog(
+                dialog_type,
+                allow_multiple=False,
+                file_types=("JSON Dosyaları (*.json)", "Tüm Dosyalar (*.*)"),
+            )
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+        if not selection:
+            return {"success": True, "cancelled": True}
+
+        chosen = selection[0] if isinstance(selection, (list, tuple)) else str(selection)
+        if not chosen or not os.path.isfile(chosen):
+            return {"success": False, "error": "Seçilen dosya bulunamadı"}
+
+        try:
+            with open(chosen, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception as e:
+            return {"success": False, "error": f"JSON okunamadı: {e}"}
+
+        res = self.save_schedule(data)
+        if not res.get("success"):
+            return res
+        res["cancelled"] = False
+        res["filename"] = os.path.basename(chosen)
+        return res
+
+    def get_schedule(self):
+        store = self._load_profiles_store()
+        loaded = store["profiles"].get(store["active"], [])
         if isinstance(loaded, list):
             with self._schedule_lock:
                 self._cached_schedule = list(loaded)
@@ -513,14 +717,11 @@ class WidgetAPI:
                     ),
                 }
 
-        json_path = self.get_schedule_path()
         try:
-            _atomic_write_json(json_path, normalized)
-            with self._schedule_lock:
-                self._cached_schedule = list(normalized)
-                # Düzenleme sırasında anında istenmeyen zil tetiklenmesini engelle
-                self._watcher_last_slot_key = _compute_slot_key(self._cached_schedule)
-            return {"success": True, "schedule": normalized}
+            store = self._load_profiles_store()
+            store["profiles"][store["active"]] = normalized
+            self._save_profiles_store(store)
+            return {"success": True, "schedule": normalized, "active_profile": store["active"]}
         except Exception as e:
             print("JSON kaydetme hatası:", e)
             return {"success": False, "error": str(e)}
@@ -728,14 +929,53 @@ class WidgetAPI:
     def _stop_schedule_watcher(self):
         self._watcher_stop_event.set()
 
+    def _update_tray_tooltip(self, text):
+        if self._tray_icon is None:
+            return
+        safe_text = str(text or APP_TITLE)[:63]
+        if safe_text == self._last_tray_text:
+            return
+        self._last_tray_text = safe_text
+
+        def _set():
+            if self._tray_icon is not None:
+                try:
+                    self._tray_icon.Text = safe_text
+                except Exception:
+                    pass
+
+        self._run_on_ui_thread(_set)
+
     def _schedule_watcher_loop(self):
-        """Pencere tepsiye gizlendiğinde WebView2 yavaşlatmasından etkilenmeden geçişleri izler."""
+        """Pencere tepsiye gizlendiğinde WebView2 yavaşlatmasından etkilenmeden geçişleri izler ve tepsi ipucunu günceller."""
         while not self._watcher_stop_event.wait(1.0):
             with self._schedule_lock:
-                if not self._cached_schedule:
-                    continue
-                now = datetime.now()
-                curr_key, curr_type = _compute_slot_state(self._cached_schedule, now)
+                schedule_snapshot = list(self._cached_schedule)
+
+            now = datetime.now()
+            settings = self.get_settings()
+            active_days = settings.get("active_days", [1, 2, 3, 4, 5, 6, 7])
+            is_today_active = now.isoweekday() in active_days
+
+            if not schedule_snapshot:
+                self._update_tray_tooltip(f"{APP_TITLE} — Program boş")
+                continue
+
+            curr_key, curr_type, slot_name, remaining_sec = _compute_slot_info(schedule_snapshot, now)
+
+            if not is_today_active:
+                self._update_tray_tooltip("Okul Zili — Bugün zil kapalı")
+                with self._schedule_lock:
+                    self._watcher_last_slot_key = curr_key
+                continue
+
+            if slot_name:
+                mins_left = max(1, (remaining_sec + 59) // 60)
+                self._update_tray_tooltip(f"Okul Zili — {slot_name} ({mins_left} dk)")
+            else:
+                self._update_tray_tooltip("Okul Zili — Beklemede")
+
+            with self._schedule_lock:
                 prev_key = self._watcher_last_slot_key
                 self._watcher_last_slot_key = curr_key
 

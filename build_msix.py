@@ -101,10 +101,17 @@ def generate_assets(assets_dir: str):
         src = ico.convert("RGBA")
 
     make_centered_png(src, (50, 50), 0.08, os.path.join(assets_dir, "StoreLogo.png"))
+    make_centered_png(src, (100, 100), 0.08, os.path.join(assets_dir, "StoreLogo.scale-200.png"))
     make_centered_png(src, (44, 44), 0.08, os.path.join(assets_dir, "Square44x44Logo.png"))
+    make_centered_png(src, (88, 88), 0.08, os.path.join(assets_dir, "Square44x44Logo.scale-200.png"))
+    make_centered_png(src, (48, 48), 0.06, os.path.join(assets_dir, "Square44x44Logo.targetsize-48.png"))
+    make_centered_png(src, (48, 48), 0.06, os.path.join(assets_dir, "Square44x44Logo.targetsize-48_altform-unplated.png"))
     make_centered_png(src, (150, 150), 0.16, os.path.join(assets_dir, "Square150x150Logo.png"))
+    make_centered_png(src, (300, 300), 0.16, os.path.join(assets_dir, "Square150x150Logo.scale-200.png"))
     make_centered_png(src, (310, 150), 0.18, os.path.join(assets_dir, "Wide310x150Logo.png"))
+    make_centered_png(src, (620, 300), 0.18, os.path.join(assets_dir, "Wide310x150Logo.scale-200.png"))
     make_centered_png(src, (620, 300), 0.22, os.path.join(assets_dir, "SplashScreen.png"))
+    make_centered_png(src, (1240, 600), 0.22, os.path.join(assets_dir, "SplashScreen.scale-200.png"))
 
     # Partner Center mağaza listelemesi için 300x300 logo (koyu arka planlı)
     make_centered_png(src, (300, 300), 0.14, os.path.join(STORE_LISTING_DIR, "StoreLogo_300x300.png"), bg_rgba=(13, 15, 22, 255))

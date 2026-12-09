@@ -8,3 +8,4 @@ msix_build/
 store_assets/
 *.msix
 settings.json
+profiles.json

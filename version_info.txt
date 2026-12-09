@@ -18,11 +18,11 @@ VSVersionInfo(
         StringTable(
           '041F04B0',
           [
-            StringStruct('CompanyName', 'yunus2796'),
+            StringStruct('CompanyName', 'Yunus Sevimli'),
             StringStruct('FileDescription', 'Okul Zili ve Etkinlik Sayacı Masaüstü Widget'),
             StringStruct('FileVersion', '1.2.0.0'),
             StringStruct('InternalName', 'OkulZiliWidget'),
-            StringStruct('LegalCopyright', 'Copyright (C) 2026 yunus2796'),
+            StringStruct('LegalCopyright', 'Copyright (C) 2026 Yunus Sevimli'),
             StringStruct('OriginalFilename', 'OkulZiliWidget.exe'),
             StringStruct('ProductName', 'Okul Zili Widget'),
             StringStruct('ProductVersion', '1.2.0.0'),

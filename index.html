@@ -38,6 +38,14 @@
               </svg>
             </button>
 
+            <!-- Büyük Tahta (Sınav) Modu Butonu -->
+            <button id="board-mode-btn" title="Büyük Tahta Modu (F)" class="ctrl-btn ctrl-btn--cyan">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+              </svg>
+            </button>
+
             <!-- Her Zaman Üstte Butonu -->
             <button id="pin-btn" title="Her Zaman Üstte: Açık (T)" class="ctrl-btn ctrl-btn--cyan active-cyan">
               <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -101,6 +109,8 @@
         </div>
 
         <div class="bar-group">
+          <button id="event-chime-btn" title="Her dakika başında kısa bip sesi aç/kapat"
+            class="event-chip chip-purple font-mono-num">Dk: Açık</button>
           <button id="event-start-btn" class="event-chip chip-emerald font-mono-num">Başlat</button>
           <button id="event-reset-btn" class="event-chip chip-slate font-mono-num">Sıfırla</button>
         </div>
@@ -141,6 +151,19 @@
           <span class="slider-label font-mono-num">Opaklık</span>
           <input id="opacity-slider" class="settings-slider" type="range" min="35" max="100" step="5" value="100" aria-label="Pencere opaklığı">
           <span id="opacity-value" class="slider-value font-mono-num">%100</span>
+        </div>
+
+        <div class="days-row">
+          <span class="slider-label font-mono-num">Günler</span>
+          <div class="days-chips" id="active-days-chips">
+            <button data-day="1" class="day-chip active font-mono-num" title="Pazartesi">Pt</button>
+            <button data-day="2" class="day-chip active font-mono-num" title="Salı">Sa</button>
+            <button data-day="3" class="day-chip active font-mono-num" title="Çarşamba">Ça</button>
+            <button data-day="4" class="day-chip active font-mono-num" title="Perşembe">Pe</button>
+            <button data-day="5" class="day-chip active font-mono-num" title="Cuma">Cu</button>
+            <button data-day="6" class="day-chip active font-mono-num" title="Cumartesi">Ct</button>
+            <button data-day="7" class="day-chip active font-mono-num" title="Pazar">Pz</button>
+          </div>
         </div>
 
         <div class="sounds-section">
@@ -190,10 +213,68 @@
 
       <!-- ALT AÇILIR DERS PROGRAMI LİSTESİ -->
       <div id="schedule-drawer" class="hidden">
+        <!-- Profil ve JSON Dışa/İçe Aktarım Çubuğu -->
+        <div class="profile-bar">
+          <div class="profile-select-wrap">
+            <select id="profile-select" class="schedule-edit-select profile-select font-mono-num" aria-label="Aktif profil"></select>
+            <button id="new-profile-btn" class="event-chip chip-cyan font-mono-num" title="Yeni profil oluştur">+ Profil</button>
+            <button id="delete-profile-btn" class="event-chip chip-slate font-mono-num hidden" title="Aktif profili sil">Sil</button>
+          </div>
+          <div class="bar-group">
+            <button id="import-schedule-btn" class="event-chip chip-slate font-mono-num" title="JSON dosyasından program içe aktar">İçe</button>
+            <button id="export-schedule-btn" class="event-chip chip-slate font-mono-num" title="Aktif programı JSON olarak dışa aktar">Dışa</button>
+          </div>
+        </div>
+
+        <!-- Yeni Profil Oluşturma Satırı -->
+        <div id="new-profile-row" class="new-profile-row hidden">
+          <input id="new-profile-input" class="schedule-edit-input new-profile-input font-mono-num" type="text" maxlength="32" placeholder="Profil adı (örn: Cuma, Sınav)..." />
+          <button id="save-profile-btn" class="event-chip chip-emerald font-mono-num">Ekle</button>
+          <button id="cancel-profile-btn" class="event-chip chip-slate font-mono-num">İptal</button>
+        </div>
+
         <div class="drawer-header">
           <div class="drawer-title font-mono-num">Ders / Etkinlik</div>
-          <button id="add-schedule-btn" class="schedule-action-btn action-add" title="Yeni saat ekle">+</button>
+          <div class="bar-group">
+            <button id="toggle-wizard-btn" class="event-chip chip-purple font-mono-num" title="Otomatik program oluşturma sihirbazı">Sihirbaz</button>
+            <button id="add-schedule-btn" class="schedule-action-btn action-add" title="Yeni saat ekle">+</button>
+          </div>
         </div>
+
+        <!-- Otomatik Program Oluşturucu Sihirbazı -->
+        <div id="wizard-panel" class="wizard-panel hidden">
+          <div class="wizard-grid font-mono-num">
+            <label class="wizard-field">
+              <span>İlk Ders</span>
+              <input id="wiz-start" type="time" value="08:30" class="schedule-edit-input" />
+            </label>
+            <label class="wizard-field">
+              <span>Ders Sayısı</span>
+              <input id="wiz-count" type="number" min="1" max="16" value="8" class="schedule-edit-input" />
+            </label>
+            <label class="wizard-field">
+              <span>Ders (dk)</span>
+              <input id="wiz-lesson" type="number" min="5" max="180" value="40" class="schedule-edit-input" />
+            </label>
+            <label class="wizard-field">
+              <span>Teneffüs (dk)</span>
+              <input id="wiz-break" type="number" min="1" max="60" value="10" class="schedule-edit-input" />
+            </label>
+            <label class="wizard-field">
+              <span>Öğle (ders sonra)</span>
+              <input id="wiz-lunch-after" type="number" min="0" max="15" value="4" title="0 = öğle arası yok" class="schedule-edit-input" />
+            </label>
+            <label class="wizard-field">
+              <span>Öğle (dk)</span>
+              <input id="wiz-lunch-min" type="number" min="10" max="180" value="60" class="schedule-edit-input" />
+            </label>
+          </div>
+          <div class="wizard-actions">
+            <button id="wizard-apply-btn" class="event-chip chip-emerald font-mono-num">Programı Oluştur</button>
+            <button id="wizard-cancel-btn" class="event-chip chip-slate font-mono-num">İptal</button>
+          </div>
+        </div>
+
         <div id="schedule-list-items"></div>
       </div>
 
