@@ -2,6 +2,12 @@
 
 Okul derslerini, teneffüsleri ve özel sınıf etkinliklerini takip eden, tamamen çevrimdışı çalışabilen Windows masaüstü uygulaması.
 
+## İndirme
+
+Uygulamayı doğrudan **Microsoft Store** üzerinden ücretsiz ve güvenli şekilde indirebilirsiniz:
+
+- **[Microsoft Store’dan İndir — Okul Zili Widget](https://apps.microsoft.com/store/detail/9N449CV839Q1?cid=DevShareMCLPCS)**
+
 ## Örnek Proje Görselleri
 
 ### 1. Etkinlik Sayacı Süresi Doldu
@@ -44,16 +50,16 @@ Widget odaktayken:
 | `M` | Zil sesini aç / kapat |
 | `T` | Her zaman üstte modunu aç / kapat |
 
-## Çalıştırma
+## Kaynak Koddan Çalıştırma
 
-Python ile çalıştırmak için:
+Python ile geliştirmek veya çalıştırmak için:
 
 ```powershell
-python -m pip install pywebview pyinstaller
+python -m pip install pywebview
 python main.py
 ```
 
-## Dosyalar
+## Proje Dosyaları
 
 - `main.py`: Uygulama mantığı, sistem tepsisi ve masaüstü API
 - `index.html`: Kullanıcı arayüzü yapısı
@@ -64,32 +70,3 @@ python main.py
 - `custom_lesson_bell.mp3`: Varsayılan ders zili
 - `custom_break_bell.mp3`: Varsayılan teneffüs zili
 - `custom_timer_bell.mp3`: Varsayılan etkinlik sayacı bitiş zili
-- `version_info.txt`: Windows `.exe` sürüm ve dosya bilgileri
-- `OkulZiliWidget.spec`: PyInstaller (`--onedir`, `upx=False`) derleme yapılandırması
-- `installer.iss`: Inno Setup kurulum paketi betiği
-- `build_msix.py`: Microsoft Store (`.msix`) paketleme betiği
-- `GELISTIRME_NOTLARI.md`: Geliştirme yol haritası ve yapılacaklar notları
-
-## Derleme ve Kurulum Paketi
-
-### 1. Uygulamayı Klasör (`--onedir`) Olarak Derleme
-
-```powershell
-python -m PyInstaller --noconfirm OkulZiliWidget.spec
-```
-
-Bu komut `upx=False` ve Windows sürüm bilgileri (`version_info.txt`) ile `dist\OkulZiliWidget\` klasörünü oluşturur. Program ilk çalıştırıldığında gömülü `program.json` ve varsayılan zil seslerini (`custom_lesson_bell.mp3`, `custom_break_bell.mp3`, `custom_timer_bell.mp3`) uygulamanın veri klasörüne çıkarır.
-
-### 2. Inno Setup ile Kurulum Paketi (`.exe` Setup) Oluşturma
-
-[Inno Setup](https://jrsoftware.org/isinfo.php) kuruluysa `installer.iss` dosyasını açıp **Compile** diyerek (veya `iscc installer.iss` komutuyla) `installer_output\` altında kurulum dosyasını üretebilirsin. Kurulum yönetici izni gerektirmez ve isteğe bağlı masaüstü / Windows başlangıç kısayolu ekler.
-
-### 3. Microsoft Store (`.msix`) Paketi Oluşturma
-
-Windows SDK (`makeappx.exe`) kuruluysa PyInstaller derlemesinden sonra:
-
-```powershell
-python build_msix.py
-```
-
-komutuyla Store’a yüklenmeye hazır `.msix` paketi ve `store_assets\` logoları otomatik oluşturulur.
