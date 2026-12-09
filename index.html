@@ -129,22 +129,6 @@
             </svg>
             <span id="sound-btn-label">Ses: Açık</span>
           </button>
-
-          <button id="ring-now-btn" title="Zili Şimdi Çal" class="settings-item-btn font-mono-num">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
-            </svg>
-            <span id="ring-btn-label">Zili Çal</span>
-          </button>
-
-          <button id="check-update-btn" title="Güncelleme Kontrol Et" class="settings-item-btn font-mono-num">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>Güncelleme</span>
-          </button>
         </div>
 
         <div class="slider-row">
@@ -159,27 +143,42 @@
           <span id="opacity-value" class="slider-value font-mono-num">%100</span>
         </div>
 
-        <div class="bell-row">
-          <div class="bell-info">
-            <span class="bell-label font-mono-num">Zil:</span>
-            <span id="bell-filename" class="bell-filename font-mono-num" title="zil.mp3">zil.mp3</span>
+        <div class="sounds-section">
+          <div class="bell-row" data-sound-slot="lesson">
+            <div class="bell-info">
+              <span class="bell-label font-mono-num">Ders:</span>
+              <span id="sound-name-lesson" class="bell-filename font-mono-num" title="custom_lesson_bell.mp3">custom_lesson_bell.mp3</span>
+            </div>
+            <div class="bar-group">
+              <button data-preview-slot="lesson" title="Ders zilini dinle / durdur" class="event-chip chip-slate sound-preview-btn font-mono-num">▶</button>
+              <button data-choose-slot="lesson" title="Ders zili seç (.mp3, .wav, .ogg, .m4a)" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
+              <button data-reset-slot="lesson" title="Varsayılan ders ziline dön" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
+            </div>
           </div>
-          <div class="bar-group">
-            <button id="choose-bell-btn" title="Bilgisayardan zil sesi seç (.mp3, .wav, .ogg)" class="event-chip chip-cyan font-mono-num">Zil Seç</button>
-            <button id="reset-bell-btn" title="Varsayılan zil sesine dön" class="event-chip chip-slate font-mono-num hidden">Varsayılan</button>
-          </div>
-        </div>
-      </div>
 
-      <!-- GÜNCELLEME UYARISI -->
-      <div id="update-banner" class="hidden">
-        <div class="update-info">
-          <div id="update-title" class="font-mono-num">Yeni sürüm mevcut</div>
-          <div id="update-detail" class="font-mono-num">Güncelleme bilgisi yükleniyor...</div>
-        </div>
-        <div class="bar-group">
-          <button id="open-update-btn" class="event-chip chip-cyan font-mono-num">İndir</button>
-          <button id="close-update-btn" class="event-chip chip-slate font-mono-num">Kapat</button>
+          <div class="bell-row" data-sound-slot="break">
+            <div class="bell-info">
+              <span class="bell-label font-mono-num">Teneffüs:</span>
+              <span id="sound-name-break" class="bell-filename font-mono-num" title="custom_break_bell.mp3">custom_break_bell.mp3</span>
+            </div>
+            <div class="bar-group">
+              <button data-preview-slot="break" title="Teneffüs zilini dinle / durdur" class="event-chip chip-slate sound-preview-btn font-mono-num">▶</button>
+              <button data-choose-slot="break" title="Teneffüs zili seç (.mp3, .wav, .ogg, .m4a)" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
+              <button data-reset-slot="break" title="Varsayılan teneffüs ziline dön" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
+            </div>
+          </div>
+
+          <div class="bell-row" data-sound-slot="timer">
+            <div class="bell-info">
+              <span class="bell-label font-mono-num">Sayaç:</span>
+              <span id="sound-name-timer" class="bell-filename font-mono-num" title="custom_timer_bell.mp3">custom_timer_bell.mp3</span>
+            </div>
+            <div class="bar-group">
+              <button data-preview-slot="timer" title="Sayaç zilini dinle / durdur" class="event-chip chip-slate sound-preview-btn font-mono-num">▶</button>
+              <button data-choose-slot="timer" title="Sayaç zili seç (.mp3, .wav, .ogg, .m4a)" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
+              <button data-reset-slot="timer" title="Varsayılan sayaç ziline dön" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
+            </div>
+          </div>
         </div>
       </div>
 

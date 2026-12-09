@@ -21,6 +21,8 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 ; Yönetici izni istemeden kullanıcı klasörüne kurar (program.json ve settings.json sorunsuz yazılır)
 PrivilegesRequired=lowest
+CloseApplications=yes
+AppMutex=OkulZiliWidget_SingleInstance_Mutex
 OutputDir=installer_output
 OutputBaseFilename=OkulZiliWidget-Setup-{#MyAppVersion}
 SetupIconFile=icon.ico

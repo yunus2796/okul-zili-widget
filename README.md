@@ -25,11 +25,11 @@ Okul derslerini, teneffüsleri ve özel sınıf etkinliklerini takip eden, tamam
 - **Ders & Teneffüs Takibi:** Ders ve teneffüs geçişlerinde otomatik zil çalar, ders dışı saatlerde sıradaki dersi ve kalan süreyi gösterir.
 - **Kritik Süre Uyarısı:** Son 1 dakikada amber uyarı, son 10 saniyede ve süre dolduğunda kırmızı nabız (pulse) vurgusu.
 - **Etkinlik Sayacı:** Hızlı süre butonları (`1dk`, `3dk`, `5dk`, `10dk`, özel dakika), çalışırken süre ekleme (`+1dk`, `+3dk`...) ve başlığa tıklayarak özel etkinlik adı yazabilme.
-- **Uygulama İçi Ders Programı Yönetimi:** Saat ekleme, düzenleme, silme ve başlangıç saatine göre otomatik sıralama.
-- **Ses & Zil Kontrolleri:** `%0–%100` ses seviyesi ayarı, sessiz modu, manuel zil çalma/durdurma ve bilgisayardan özel zil sesi (`.mp3`, `.wav`, `.ogg`, `.m4a`) seçebilme.
-- **Sistem Tepsisi (System Tray):** Küçültüldüğünde görev çubuğundan gizlenip sağ alt saatin yanına iner ve arka planda zil çalmaya devam eder.
+- **Uygulama İçi Ders Programı Yönetimi:** Saat ekleme, düzenleme, silme, çakışma kontrolü, başlangıç saatine göre otomatik sıralama ve elektrik kesintisine karşı atomik dosya kaydı.
+- **Ayrı Zil Sesleri & Kontroller:** **Ders**, **Teneffüs** ve **Sayaç** için ayrı varsayılan zil sesleri; her biri için anlık dinleme (`▶`/`■`), bilgisayardan özel ses (`.mp3`, `.wav`, `.ogg`, `.m4a`) seçme ve varsayılana dönme; `%0–%100` ses seviyesi ve sessiz modu.
+- **Sistem Tepsisi & Tek Örnek Koruması:** Küçültüldüğünde görev çubuğundan gizlenip sağ alt saatin yanına iner, Python arka plan zamanlayıcısıyla gecikmesiz zil çalar ve aynı anda ikinci bir kopyanın açılmasını engeller.
 - **Esnek Masaüstü Kullanımı:** Köşeden orantılı boyutlandırma, **Her Zaman Üstte** aç/kapat, **Opaklık (`%35–%100`)** ayarı; konum, boyut ve tüm tercihler otomatik hatırlanır.
-- **%100 Çevrimdışı Çalışma:** Harici CDN veya internet bağlantısı gerektirmez; yalnızca güncelleme kontrolü için GitHub Releases’e bağlanır.
+- **%100 Çevrimdışı Çalışma:** Harici CDN veya internet bağlantısı gerektirmez; tamamen yerel çalışır ve hiçbir veri toplamaz.
 
 ## Klavye Kısayolları
 
@@ -61,11 +61,14 @@ python main.py
 - `app.js`: Arayüz mantığı, sayaçlar ve kısayollar
 - `icon.ico`: Uygulama ve sistem tepsisi simgesi
 - `program.json`: Ders ve teneffüs saatleri
-- `zil.mp3`: Varsayılan zil sesi
-- `timeup.mp3`: Etkinlik sayacı bitiş sesi
+- `custom_lesson_bell.mp3`: Varsayılan ders zili
+- `custom_break_bell.mp3`: Varsayılan teneffüs zili
+- `custom_timer_bell.mp3`: Varsayılan etkinlik sayacı bitiş zili
 - `version_info.txt`: Windows `.exe` sürüm ve dosya bilgileri
 - `OkulZiliWidget.spec`: PyInstaller (`--onedir`, `upx=False`) derleme yapılandırması
 - `installer.iss`: Inno Setup kurulum paketi betiği
+- `build_msix.py`: Microsoft Store (`.msix`) paketleme betiği
+- `GELISTIRME_NOTLARI.md`: Geliştirme yol haritası ve yapılacaklar notları
 
 ## Derleme ve Kurulum Paketi
 
@@ -75,8 +78,18 @@ python main.py
 python -m PyInstaller --noconfirm OkulZiliWidget.spec
 ```
 
-Bu komut `upx=False` ve Windows sürüm bilgileri (`version_info.txt`) ile `dist\OkulZiliWidget\` klasörünü oluşturur. Program ilk çalıştırıldığında gömülü `program.json`, `zil.mp3` ve `timeup.mp3` dosyalarını uygulamanın bulunduğu klasöre çıkarır.
+Bu komut `upx=False` ve Windows sürüm bilgileri (`version_info.txt`) ile `dist\OkulZiliWidget\` klasörünü oluşturur. Program ilk çalıştırıldığında gömülü `program.json` ve varsayılan zil seslerini (`custom_lesson_bell.mp3`, `custom_break_bell.mp3`, `custom_timer_bell.mp3`) uygulamanın veri klasörüne çıkarır.
 
 ### 2. Inno Setup ile Kurulum Paketi (`.exe` Setup) Oluşturma
 
 [Inno Setup](https://jrsoftware.org/isinfo.php) kuruluysa `installer.iss` dosyasını açıp **Compile** diyerek (veya `iscc installer.iss` komutuyla) `installer_output\` altında kurulum dosyasını üretebilirsin. Kurulum yönetici izni gerektirmez ve isteğe bağlı masaüstü / Windows başlangıç kısayolu ekler.
+
+### 3. Microsoft Store (`.msix`) Paketi Oluşturma
+
+Windows SDK (`makeappx.exe`) kuruluysa PyInstaller derlemesinden sonra:
+
+```powershell
+python build_msix.py
+```
+
+komutuyla Store’a yüklenmeye hazır `.msix` paketi ve `store_assets\` logoları otomatik oluşturulur.

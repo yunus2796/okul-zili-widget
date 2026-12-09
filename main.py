@@ -2,20 +2,34 @@ import os
 import sys
 import json
 import time
+import glob
 import ctypes
 import mimetypes
+import threading
+from datetime import datetime
 from ctypes import wintypes
 import base64
 import shutil
-import webbrowser
-import urllib.request
-import urllib.error
 import webview
 
 APP_VERSION = "1.1.0"
-GITHUB_REPOSITORY = "yunus2796/okul-zili-widget"
+APP_TITLE = "Okul Zili Widget"
+APP_MUTEX_NAME = "OkulZiliWidget_SingleInstance_Mutex"
 BASE_WIDTH = 410
 BASE_HEIGHT = 106
+MAX_BELL_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
+AUDIO_MIME_MAP = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
+    ".m4a": "audio/mp4",
+}
+SOUND_SLOTS = ("lesson", "break", "timer")
+DEFAULT_SOUND_FILES = {
+    "lesson": "custom_lesson_bell.mp3",
+    "break": "custom_break_bell.mp3",
+    "timer": "custom_timer_bell.mp3",
+}
 DEFAULT_SETTINGS = {
     "x": 1050,
     "y": 300,
@@ -24,11 +38,84 @@ DEFAULT_SETTINGS = {
     "on_top": True,
     "opacity": 1.0,
     "volume": 1.0,
-    "bell_path": "",
+    "lesson_bell_path": "",
+    "lesson_bell_name": "",
+    "break_bell_path": "",
+    "break_bell_name": "",
+    "timer_bell_path": "",
+    "timer_bell_name": "",
 }
 
 
 _USER32 = ctypes.WinDLL("user32", use_last_error=True)
+_KERNEL32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+_KERNEL32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+_KERNEL32.CreateMutexW.restype = wintypes.HANDLE
+_KERNEL32.CloseHandle.argtypes = [wintypes.HANDLE]
+_KERNEL32.CloseHandle.restype = wintypes.BOOL
+_USER32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+_USER32.FindWindowW.restype = wintypes.HWND
+_USER32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+_USER32.ShowWindow.restype = wintypes.BOOL
+_USER32.SetForegroundWindow.argtypes = [wintypes.HWND]
+_USER32.SetForegroundWindow.restype = wintypes.BOOL
+
+
+def acquire_single_instance_mutex():
+    """Tek örnek kilidi alır; uygulama zaten açıksa mevcut pencereyi öne getirip None döndürür."""
+    mutex = _KERNEL32.CreateMutexW(None, True, APP_MUTEX_NAME)
+    last_err = ctypes.get_last_error()
+    if last_err == 183:  # ERROR_ALREADY_EXISTS
+        if mutex:
+            _KERNEL32.CloseHandle(mutex)
+        try:
+            hwnd = _USER32.FindWindowW(None, APP_TITLE)
+            if hwnd:
+                _USER32.ShowWindow(hwnd, 5)  # SW_SHOW (tepside gizliyse görünür yap)
+                _USER32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                _USER32.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+        return None
+    return mutex
+
+
+def _atomic_write_json(path, data):
+    """Elektrik kesintisinde dosya bozulmasını önlemek için atomik JSON yazımı yapar."""
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, path)
+
+
+def _time_to_seconds(time_str):
+    h, m = map(int, time_str.split(":"))
+    return h * 3600 + m * 60
+
+
+def _compute_slot_state(schedule, now=None):
+    if now is None:
+        now = datetime.now()
+    current_seconds = now.hour * 3600 + now.minute * 60 + now.second
+    for slot in schedule:
+        try:
+            start_sec = _time_to_seconds(slot["start"])
+            end_sec = _time_to_seconds(slot["end"])
+        except Exception:
+            continue
+        if start_sec <= current_seconds < end_sec:
+            return f"{slot['name']}_{slot['start']}", slot.get("type", "lesson")
+    return "DERS_DISI", "break"
+
+
+def _compute_slot_key(schedule, now=None):
+    key, _ = _compute_slot_state(schedule, now)
+    return key
 
 
 def get_virtual_screen_bounds():
@@ -55,94 +142,14 @@ class WidgetAPI:
         self._tray_icon = None
         self._tray_hint_shown = False
         self._data_dir = None
+        self._schedule_lock = threading.Lock()
+        self._cached_schedule = []
+        self._watcher_stop_event = threading.Event()
+        self._watcher_thread = None
+        self._watcher_last_slot_key = None
 
     def get_app_version(self):
         return APP_VERSION
-
-    def check_for_update(self):
-        url = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/releases/latest"
-        request = urllib.request.Request(
-            url,
-            headers={
-                "Accept": "application/vnd.github+json",
-                "User-Agent": "OkulZiliWidget"
-            }
-        )
-
-        try:
-            with urllib.request.urlopen(request, timeout=8) as response:
-                release = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return {
-                    "success": True,
-                    "update_available": False,
-                    "no_release": True,
-                    "current_version": APP_VERSION,
-                    "latest_version": None
-                }
-            return {"success": False, "error": f"GitHub yanıt hatası: {e.code}"}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
-
-        latest = str(release.get("tag_name", "")).strip()
-        if not latest:
-            return {"success": False, "error": "En son sürüm etiketi bulunamadı"}
-
-        latest_normalized = latest.lstrip("v")
-        if self.compare_versions(latest_normalized, APP_VERSION) <= 0:
-            return {
-                "success": True,
-                "update_available": False,
-                "current_version": APP_VERSION,
-                "latest_version": latest_normalized
-            }
-
-        assets = release.get("assets", [])
-        download_url = None
-        asset_name = None
-        for asset in assets:
-            name = str(asset.get("name", ""))
-            if name.lower().endswith(".exe"):
-                asset_name = name
-                download_url = asset.get("browser_download_url")
-                break
-
-        return {
-            "success": True,
-            "update_available": True,
-            "current_version": APP_VERSION,
-            "latest_version": latest_normalized,
-            "release_url": release.get("html_url"),
-            "download_url": download_url,
-            "asset_name": asset_name
-        }
-
-    def open_release_page(self, url):
-        if not isinstance(url, str) or not url.startswith("https://github.com/"):
-            return {"success": False, "error": "Geçersiz GitHub adresi"}
-        try:
-            webbrowser.open(url)
-            return {"success": True}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
-
-    def compare_versions(self, left, right):
-        def parts(value):
-            numbers = []
-            for piece in str(value).split("."):
-                try:
-                    numbers.append(int(piece))
-                except ValueError:
-                    numbers.append(0)
-            return numbers
-
-        left_parts = parts(left)
-        right_parts = parts(right)
-        size = max(len(left_parts), len(right_parts))
-        left_parts.extend([0] * (size - len(left_parts)))
-        right_parts.extend([0] * (size - len(right_parts)))
-        return (left_parts > right_parts) - (left_parts < right_parts)
 
     def _is_directory_writable(self, directory):
         try:
@@ -220,7 +227,11 @@ class WidgetAPI:
             volume = DEFAULT_SETTINGS["volume"]
         volume = round(max(0.0, min(1.0, volume)), 2)
 
-        bell_path = str(settings.get("bell_path", "") or "").strip()
+        # Eski bell_path ayarını geriye dönük uyumlu olarak lesson_bell_path'e taşı
+        legacy_bell_path = str(settings.get("bell_path", "") or "").strip()
+        legacy_bell_name = str(settings.get("bell_display_name", "") or "").strip()
+        lesson_bell_path = str(settings.get("lesson_bell_path", "") or "").strip() or legacy_bell_path
+        lesson_bell_name = str(settings.get("lesson_bell_name", "") or "").strip() or (legacy_bell_name if not settings.get("lesson_bell_path") else "")
 
         return {
             "x": x,
@@ -230,7 +241,12 @@ class WidgetAPI:
             "on_top": bool(settings.get("on_top", True)),
             "opacity": opacity,
             "volume": volume,
-            "bell_path": bell_path,
+            "lesson_bell_path": lesson_bell_path,
+            "lesson_bell_name": lesson_bell_name,
+            "break_bell_path": str(settings.get("break_bell_path", "") or "").strip(),
+            "break_bell_name": str(settings.get("break_bell_name", "") or "").strip(),
+            "timer_bell_path": str(settings.get("timer_bell_path", "") or "").strip(),
+            "timer_bell_name": str(settings.get("timer_bell_name", "") or "").strip(),
         }
 
     def get_settings(self):
@@ -249,7 +265,21 @@ class WidgetAPI:
             return {"success": False, "error": "Geçersiz ayar verisi"}
 
         current = self.get_settings()
-        allowed_keys = ("x", "y", "width", "is_muted", "on_top", "opacity", "volume", "bell_path")
+        allowed_keys = (
+            "x",
+            "y",
+            "width",
+            "is_muted",
+            "on_top",
+            "opacity",
+            "volume",
+            "lesson_bell_path",
+            "lesson_bell_name",
+            "break_bell_path",
+            "break_bell_name",
+            "timer_bell_path",
+            "timer_bell_name",
+        )
         for key in allowed_keys:
             if key in updates:
                 current[key] = updates[key]
@@ -257,24 +287,23 @@ class WidgetAPI:
         clamped = self.clamp_settings(current)
         settings_path = self.get_settings_path()
         try:
-            with open(settings_path, "w", encoding="utf-8") as f:
-                json.dump(clamped, f, ensure_ascii=False, indent=2)
+            _atomic_write_json(settings_path, clamped)
             return {"success": True, "settings": clamped}
         except Exception as e:
             print("Ayarlar kaydedilemedi:", e)
             return {"success": False, "error": str(e)}
 
     def get_bell_path(self):
-        return os.path.join(self.get_app_directory(), "zil.mp3")
+        return os.path.join(self.get_app_directory(), DEFAULT_SOUND_FILES["lesson"])
 
     def get_timer_end_path(self):
-        return os.path.join(self.get_app_directory(), "timeup.mp3")
+        return os.path.join(self.get_app_directory(), DEFAULT_SOUND_FILES["timer"])
 
     def prepare_external_files(self):
         app_dir = self.get_app_directory()
         os.makedirs(app_dir, exist_ok=True)
 
-        bundled_files = ("program.json", "zil.mp3", "timeup.mp3")
+        bundled_files = ("program.json",) + tuple(DEFAULT_SOUND_FILES.values())
         for filename in bundled_files:
             destination = os.path.join(app_dir, filename)
             if os.path.exists(destination):
@@ -287,35 +316,72 @@ class WidgetAPI:
                 except Exception as e:
                     print(f"{filename} dışarı kopyalanamadı:", e)
 
-    def get_bell_audio(self):
+    def _guess_audio_mime(self, path):
+        ext = os.path.splitext(path)[1].lower()
+        if ext in AUDIO_MIME_MAP:
+            return AUDIO_MIME_MAP[ext]
+        return mimetypes.guess_type(path)[0] or "audio/mpeg"
+
+    def _cleanup_old_custom_bells(self, slot):
+        pattern = os.path.join(self.get_app_directory(), f"user_{slot}_bell.*")
+        for old_file in glob.glob(pattern):
+            try:
+                os.remove(old_file)
+            except OSError:
+                pass
+
+    def _get_default_sound_path(self, slot):
+        default_name = DEFAULT_SOUND_FILES[slot]
+        external_path = os.path.join(self.get_app_directory(), default_name)
+        bundled_path = get_resource_path(default_name)
+        if os.path.exists(external_path):
+            return external_path
+        return bundled_path
+
+    def get_sound_audio(self, slot):
+        if slot not in SOUND_SLOTS:
+            return {"success": False, "error": "Geçersiz ses türü"}
+
         settings = self.get_settings()
-        custom_path = settings.get("bell_path", "")
+        custom_path = settings.get(f"{slot}_bell_path", "")
+        display_name = settings.get(f"{slot}_bell_name", "")
         is_custom = False
 
         if custom_path and os.path.isfile(custom_path):
-            bell_path = custom_path
+            sound_path = custom_path
             is_custom = True
         else:
-            bell_path = self.get_bell_path()
-            bundled_path = get_resource_path("zil.mp3")
-            if not os.path.exists(bell_path) and os.path.exists(bundled_path):
-                bell_path = bundled_path
+            sound_path = self._get_default_sound_path(slot)
 
-        mime_type = mimetypes.guess_type(bell_path)[0] or "audio/mpeg"
         try:
-            with open(bell_path, "rb") as f:
+            if os.path.getsize(sound_path) > MAX_BELL_FILE_BYTES:
+                return {"success": False, "error": "Ses dosyası 10 MB sınırını aşıyor"}
+            mime_type = self._guess_audio_mime(sound_path)
+            with open(sound_path, "rb") as f:
                 encoded = base64.b64encode(f.read()).decode("ascii")
             return {
                 "success": True,
+                "slot": slot,
                 "data": f"data:{mime_type};base64,{encoded}",
-                "filename": os.path.basename(bell_path),
+                "filename": display_name if (is_custom and display_name) else os.path.basename(sound_path),
                 "is_custom": is_custom,
             }
         except Exception as e:
-            print("Zil sesi okunamadı:", e)
-            return {"success": False, "error": str(e)}
+            print(f"{slot} sesi okunamadı:", e)
+            return {"success": False, "slot": slot, "error": str(e)}
 
-    def choose_bell_file(self):
+    def get_all_audio(self):
+        return {slot: self.get_sound_audio(slot) for slot in SOUND_SLOTS}
+
+    def get_bell_audio(self):
+        return self.get_sound_audio("lesson")
+
+    def get_timer_end_audio(self):
+        return self.get_sound_audio("timer")
+
+    def choose_sound_file(self, slot):
+        if slot not in SOUND_SLOTS:
+            return {"success": False, "error": "Geçersiz ses türü"}
         if not webview.windows:
             return {"success": False, "error": "Pencere hazır değil"}
 
@@ -339,45 +405,68 @@ class WidgetAPI:
         if not chosen or not os.path.isfile(chosen):
             return {"success": False, "error": "Seçilen dosya bulunamadı"}
 
-        self.save_settings({"bell_path": chosen})
-        result = self.get_bell_audio()
+        try:
+            file_size = os.path.getsize(chosen)
+        except OSError as e:
+            return {"success": False, "error": str(e)}
+
+        if file_size > MAX_BELL_FILE_BYTES:
+            return {"success": False, "error": "Ses dosyası en fazla 10 MB olabilir"}
+
+        ext = os.path.splitext(chosen)[1].lower()
+        if ext not in AUDIO_MIME_MAP:
+            return {"success": False, "error": "Desteklenen biçimler: .mp3, .wav, .ogg, .m4a"}
+
+        dest_path = os.path.join(self.get_app_directory(), f"user_{slot}_bell{ext}")
+        try:
+            self._cleanup_old_custom_bells(slot)
+            if os.path.abspath(chosen) != os.path.abspath(dest_path):
+                shutil.copy2(chosen, dest_path)
+        except Exception as e:
+            return {"success": False, "error": f"Ses dosyası kopyalanamadı: {e}"}
+
+        self.save_settings({
+            f"{slot}_bell_path": dest_path,
+            f"{slot}_bell_name": os.path.basename(chosen),
+        })
+        result = self.get_sound_audio(slot)
         result["cancelled"] = False
         return result
 
-    def reset_bell_file(self):
-        self.save_settings({"bell_path": ""})
-        return self.get_bell_audio()
-
-    def get_timer_end_audio(self):
-        audio_path = self.get_timer_end_path()
-        bundled_path = get_resource_path("timeup.mp3")
-        if not os.path.exists(audio_path) and os.path.exists(bundled_path):
-            audio_path = bundled_path
-
-        try:
-            with open(audio_path, "rb") as f:
-                encoded = base64.b64encode(f.read()).decode("ascii")
-            return {"success": True, "data": f"data:audio/mpeg;base64,{encoded}"}
-        except Exception as e:
-            print("Sayaç bitiş sesi okunamadı:", e)
-            return {"success": False, "error": str(e)}
+    def reset_sound_file(self, slot):
+        if slot not in SOUND_SLOTS:
+            return {"success": False, "error": "Geçersiz ses türü"}
+        self._cleanup_old_custom_bells(slot)
+        self.save_settings({
+            f"{slot}_bell_path": "",
+            f"{slot}_bell_name": "",
+        })
+        return self.get_sound_audio(slot)
 
     def get_schedule(self):
+        loaded = []
         json_path = self.get_schedule_path()
         if os.path.exists(json_path):
             try:
                 with open(json_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
+                    loaded = json.load(f)
             except Exception as e:
                 print("JSON okuma hatası:", e)
+        else:
+            bundled_path = get_resource_path("program.json")
+            if os.path.exists(bundled_path):
+                try:
+                    with open(bundled_path, "r", encoding="utf-8") as f:
+                        loaded = json.load(f)
+                except Exception as e:
+                    print("JSON okuma hatası:", e)
 
-        bundled_path = get_resource_path("program.json")
-        if os.path.exists(bundled_path):
-            try:
-                with open(bundled_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                print("JSON okuma hatası:", e)
+        if isinstance(loaded, list):
+            with self._schedule_lock:
+                self._cached_schedule = list(loaded)
+                if self._watcher_last_slot_key is None:
+                    self._watcher_last_slot_key = _compute_slot_key(self._cached_schedule)
+            return loaded
         return []
 
     def save_schedule(self, schedule):
@@ -412,10 +501,25 @@ class WidgetAPI:
 
         normalized.sort(key=lambda item: (item["start"], item["end"]))
 
+        for i in range(len(normalized) - 1):
+            prev_slot = normalized[i]
+            next_slot = normalized[i + 1]
+            if prev_slot["end"] > next_slot["start"]:
+                return {
+                    "success": False,
+                    "error": (
+                        f"Saat çakışması: '{prev_slot['name']}' ({prev_slot['start']}-{prev_slot['end']}) "
+                        f"ile '{next_slot['name']}' ({next_slot['start']}-{next_slot['end']}) çakışıyor"
+                    ),
+                }
+
         json_path = self.get_schedule_path()
         try:
-            with open(json_path, "w", encoding="utf-8") as f:
-                json.dump(normalized, f, ensure_ascii=False, indent=2)
+            _atomic_write_json(json_path, normalized)
+            with self._schedule_lock:
+                self._cached_schedule = list(normalized)
+                # Düzenleme sırasında anında istenmeyen zil tetiklenmesini engelle
+                self._watcher_last_slot_key = _compute_slot_key(self._cached_schedule)
             return {"success": True, "schedule": normalized}
         except Exception as e:
             print("JSON kaydetme hatası:", e)
@@ -526,11 +630,13 @@ class WidgetAPI:
                         print("Görünürlük değiştirilemedi:", ex)
 
                 def ring_bell(_s=None, _e=None):
-                    if webview.windows:
-                        try:
-                            webview.windows[0].evaluate_js("toggleManualBellSound()")
-                        except Exception as ex:
-                            print("Zil tetiklenemedi:", ex)
+                    def _invoke():
+                        if webview.windows:
+                            try:
+                                webview.windows[0].evaluate_js("toggleManualBellSound()")
+                            except Exception as ex:
+                                print("Zil tetiklenemedi:", ex)
+                    threading.Thread(target=_invoke, daemon=True).start()
 
                 def exit_app(_s=None, _e=None):
                     self.dispose_tray()
@@ -603,54 +709,65 @@ class WidgetAPI:
             webview.windows[0].minimize()
         return {"success": True, "tray": False}
 
+    def start_background_services(self):
+        """Sistem tepsisini ve arka plan ders saati izleyiciyi başlatır."""
+        self.setup_tray()
+        self._start_schedule_watcher()
+
+    def _start_schedule_watcher(self):
+        if self._watcher_thread and self._watcher_thread.is_alive():
+            return
+        self._watcher_stop_event.clear()
+        self._watcher_thread = threading.Thread(
+            target=self._schedule_watcher_loop,
+            name="OkulZiliScheduleWatcher",
+            daemon=True,
+        )
+        self._watcher_thread.start()
+
+    def _stop_schedule_watcher(self):
+        self._watcher_stop_event.set()
+
+    def _schedule_watcher_loop(self):
+        """Pencere tepsiye gizlendiğinde WebView2 yavaşlatmasından etkilenmeden geçişleri izler."""
+        while not self._watcher_stop_event.wait(1.0):
+            with self._schedule_lock:
+                if not self._cached_schedule:
+                    continue
+                now = datetime.now()
+                curr_key, curr_type = _compute_slot_state(self._cached_schedule, now)
+                prev_key = self._watcher_last_slot_key
+                self._watcher_last_slot_key = curr_key
+
+            if prev_key is not None and curr_key != prev_key and webview.windows:
+                transition_id = f"{now.strftime('%Y-%m-%d')}_{prev_key}_to_{curr_key}"
+                bell_slot = "lesson" if curr_type == "lesson" else "break"
+                try:
+                    webview.windows[0].evaluate_js(
+                        f"window.onBackendSlotTransition && window.onBackendSlotTransition({json.dumps(transition_id)}, {json.dumps(bell_slot)})"
+                    )
+                except Exception:
+                    pass
+
     def set_on_top(self, enabled):
         flag = bool(enabled)
-        hwnd = self._get_window_hwnd()
-        if hwnd:
-            try:
-                _USER32.SetWindowPos.argtypes = [
-                    wintypes.HWND,
-                    wintypes.HWND,
-                    ctypes.c_int,
-                    ctypes.c_int,
-                    ctypes.c_int,
-                    ctypes.c_int,
-                    ctypes.c_uint,
-                ]
-                _USER32.SetWindowPos.restype = wintypes.BOOL
-                HWND_TOPMOST = ctypes.c_void_p(-1)
-                HWND_NOTOPMOST = ctypes.c_void_p(-2)
-                SWP_NOSIZE = 0x0001
-                SWP_NOMOVE = 0x0002
-                SWP_NOACTIVATE = 0x0010
-                _USER32.SetWindowPos(
-                    hwnd,
-                    HWND_TOPMOST if flag else HWND_NOTOPMOST,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                )
-            except Exception as e:
-                print("Her zaman üstte ayarlanamadı:", e)
-                return {"success": False, "error": str(e)}
+        error_holder = [None]
+
+        def _apply():
+            instance = self._get_winforms_instance()
+            if instance is not None:
+                try:
+                    instance.TopMost = flag
+                except Exception as ex:
+                    error_holder[0] = str(ex)
+
+        self._run_on_ui_thread(_apply)
+        if error_holder[0]:
+            print("Her zaman üstte ayarlanamadı:", error_holder[0])
+            return {"success": False, "error": error_holder[0]}
+
         self.save_settings({"on_top": flag})
         return {"success": True, "on_top": flag}
-
-    def _get_window_hwnd(self):
-        if not webview.windows:
-            return None
-        w = webview.windows[0]
-        try:
-            _USER32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
-            _USER32.FindWindowW.restype = wintypes.HWND
-            hwnd = _USER32.FindWindowW(None, w.title)
-            if hwnd:
-                return int(hwnd)
-        except Exception:
-            pass
-        return None
 
     def set_opacity(self, opacity, persist=True):
         try:
@@ -658,51 +775,61 @@ class WidgetAPI:
         except (TypeError, ValueError):
             return {"success": False, "error": "Geçersiz opaklık değeri"}
 
-        hwnd = self._get_window_hwnd()
-        if hwnd:
-            try:
-                GWL_EXSTYLE = -20
-                WS_EX_LAYERED = 0x00080000
-                LWA_ALPHA = 0x00000002
-                style = _USER32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-                if not (style & WS_EX_LAYERED):
-                    _USER32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED)
-                alpha = max(89, min(255, int(round(clamped * 255))))
-                _USER32.SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA)
-            except Exception as e:
-                print("Opaklık uygulanamadı:", e)
+        def _apply():
+            instance = self._get_winforms_instance()
+            if instance is not None:
+                try:
+                    instance.Opacity = float(clamped)
+                except Exception as ex:
+                    print("Opaklık uygulanamadı:", ex)
+
+        self._run_on_ui_thread(_apply)
 
         if persist:
             self.save_settings({"opacity": clamped})
         return {"success": True, "opacity": clamped}
 
     def close_app(self):
+        self._stop_schedule_watcher()
         self.dispose_tray()
         if webview.windows:
             webview.windows[0].destroy()
 
 if __name__ == '__main__':
-    api = WidgetAPI()
-    api.prepare_external_files()
-    initial_settings = api.get_settings()
-    initial_width = initial_settings["width"]
-    initial_height = max(65, round(BASE_HEIGHT * (initial_width / BASE_WIDTH)))
-    html_path = get_resource_path("index.html")
+    mutex_handle = acquire_single_instance_mutex()
+    if mutex_handle is None:
+        sys.exit(0)
 
-    window = webview.create_window(
-        title="Okul Zili Widget",
-        url=html_path,
-        width=initial_width,
-        height=initial_height,
-        x=initial_settings["x"],
-        y=initial_settings["y"],
-        frameless=True,
-        easy_drag=False,
-        transparent=False,
-        background_color='#0d0f16',
-        on_top=initial_settings["on_top"],
-        resizable=True,
-        js_api=api
-    )
-    window.events.closing += lambda: api.dispose_tray()
-    webview.start(func=api.setup_tray)
+    try:
+        api = WidgetAPI()
+        api.prepare_external_files()
+        initial_settings = api.get_settings()
+        initial_width = initial_settings["width"]
+        initial_height = max(65, round(BASE_HEIGHT * (initial_width / BASE_WIDTH)))
+        html_path = get_resource_path("index.html")
+
+        window = webview.create_window(
+            title=APP_TITLE,
+            url=html_path,
+            width=initial_width,
+            height=initial_height,
+            x=initial_settings["x"],
+            y=initial_settings["y"],
+            frameless=True,
+            easy_drag=False,
+            transparent=False,
+            background_color='#0d0f16',
+            on_top=initial_settings["on_top"],
+            resizable=True,
+            js_api=api
+        )
+
+        def _on_closing():
+            api._stop_schedule_watcher()
+            api.dispose_tray()
+
+        window.events.closing += _on_closing
+        webview.start(func=api.start_background_services)
+    finally:
+        if mutex_handle:
+            _KERNEL32.CloseHandle(mutex_handle)

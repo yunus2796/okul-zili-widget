@@ -76,7 +76,6 @@ APPX_MANIFEST = f"""<?xml version="1.0" encoding="utf-8"?>
   </Applications>
 
   <Capabilities>
-    <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
 </Package>

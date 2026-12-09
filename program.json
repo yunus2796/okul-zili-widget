@@ -75,24 +75,18 @@
     "name": "3.Ders",
     "type": "lesson",
     "start": "14:50",
-    "end": "15:25"
+    "end": "15:35"
   },
   {
     "name": "3. Teneffüs",
     "type": "break",
-    "start": "15:25",
-    "end": "15:35"
+    "start": "15:35",
+    "end": "15:45"
   },
   {
     "name": "4.Ders",
     "type": "lesson",
-    "start": "15:35",
+    "start": "15:45",
     "end": "16:30"
-  },
-  {
-    "name": "Yeni Saat",
-    "type": "lesson",
-    "start": "19:40",
-    "end": "20:56"
   }
 ]

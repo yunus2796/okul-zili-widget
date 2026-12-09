@@ -570,40 +570,6 @@ body {
   border-color: #fb7185 !important;
 }
 
-/* Güncelleme bildirimi */
-#update-banner {
-  border-top: 1px solid rgba(0, 240, 255, 0.25);
-  background: rgba(8, 47, 73, 0.95);
-  padding: 6px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: default;
-  flex-shrink: 0;
-}
-
-.update-info {
-  min-width: 0;
-}
-
-#update-title {
-  font-size: calc(10px * var(--scale));
-  font-weight: 700;
-  color: #a5f3fc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#update-detail {
-  font-size: calc(9px * var(--scale));
-  color: #94a3b8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* Uygulama içi toast bildirim çubuğu */
 #toast-banner {
   border-top: 1px solid rgba(34, 211, 238, 0.3);
@@ -1045,13 +1011,20 @@ body {
   text-align: right;
 }
 
+.sounds-section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--scale));
+  padding-top: calc(5px * var(--scale));
+  border-top: 1px solid rgba(51, 65, 85, 0.45);
+}
+
 .bell-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: calc(8px * var(--scale));
-  padding: calc(5px * var(--scale)) calc(2px * var(--scale)) 0;
-  border-top: 1px solid rgba(51, 65, 85, 0.45);
+  gap: calc(6px * var(--scale));
+  padding: 0 calc(2px * var(--scale));
 }
 
 .bell-info {
@@ -1065,6 +1038,7 @@ body {
 .bell-label {
   font-size: calc(10px * var(--scale));
   color: #94a3b8;
+  min-width: calc(56px * var(--scale));
   flex-shrink: 0;
 }
 
@@ -1076,13 +1050,18 @@ body {
   white-space: nowrap;
 }
 
+.sound-preview-btn.preview-playing {
+  color: #fde68a;
+  background-color: rgba(245, 158, 11, 0.28);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
 button,
 input,
 select,
 #schedule-drawer,
 #settings-panel,
 #event-bar,
-#update-banner,
 #toast-banner,
 #resize-handle {
   -webkit-app-region: no-drag;

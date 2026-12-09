@@ -17,7 +17,7 @@ let isListOpen = false;
 let isInitialLoad = true;
 let hasLoadedSchedule = false;
 let lastActiveSlotKey = null;
-let updateReleaseUrl = null;
+let lastBellTransitionId = null;
 let toastTimer = null;
 
 // Etkinlik Sayacı Değişkenleri (Sistem Saati Tabanlı)
@@ -37,8 +37,17 @@ let synthesizedBellOscillators = [];
 let bellPlaybackRequest = 0;
 let bellPlaybackPending = false;
 
-const bellAudio = new Audio();
-const timerEndAudio = new Audio();
+const soundPlayers = {
+  lesson: new Audio(),
+  break: new Audio(),
+  timer: new Audio(),
+};
+const SOUND_LABELS = {
+  lesson: 'Ders zili',
+  break: 'Teneffüs zili',
+  timer: 'Sayaç zili',
+};
+let activeSoundSlot = null;
 
 const mainPanel = document.getElementById('main-panel');
 const sessionTitle = document.getElementById('session-title');
@@ -61,11 +70,9 @@ const opacitySlider = document.getElementById('opacity-slider');
 const opacityValue = document.getElementById('opacity-value');
 const volumeSlider = document.getElementById('volume-slider');
 const volumeValue = document.getElementById('volume-value');
-const bellFilenameEl = document.getElementById('bell-filename');
-const chooseBellBtn = document.getElementById('choose-bell-btn');
-const resetBellBtn = document.getElementById('reset-bell-btn');
-const ringNowBtn = document.getElementById('ring-now-btn');
-const ringBtnLabel = document.getElementById('ring-btn-label');
+const soundPreviewButtons = document.querySelectorAll('.sound-preview-btn');
+const soundChooseButtons = document.querySelectorAll('.sound-choose-btn');
+const soundResetButtons = document.querySelectorAll('.sound-reset-btn');
 const eventBar = document.getElementById('event-bar');
 const eventStartBtn = document.getElementById('event-start-btn');
 const eventResetBtn = document.getElementById('event-reset-btn');
@@ -74,10 +81,6 @@ const eventPresetButtons = document.querySelectorAll('.event-preset');
 const scheduleDrawer = document.getElementById('schedule-drawer');
 const scheduleListItems = document.getElementById('schedule-list-items');
 const controlsRow = document.getElementById('controls-row');
-const updateBanner = document.getElementById('update-banner');
-const updateTitle = document.getElementById('update-title');
-const updateDetail = document.getElementById('update-detail');
-const openUpdateBtn = document.getElementById('open-update-btn');
 const toastBanner = document.getElementById('toast-banner');
 const toastMessage = document.getElementById('toast-message');
 const toastCloseBtn = document.getElementById('toast-close-btn');
@@ -148,8 +151,9 @@ function applyOpacityUI() {
 
 function applyAudioVolume() {
   const vol = Math.max(0, Math.min(1, currentVolume));
-  bellAudio.volume = vol;
-  timerEndAudio.volume = vol;
+  Object.values(soundPlayers).forEach((audio) => {
+    audio.volume = vol;
+  });
 }
 
 function applyVolumeUI() {
@@ -159,11 +163,24 @@ function applyVolumeUI() {
   applyAudioVolume();
 }
 
-function applyBellInfoUI(filename, isCustom) {
-  const label = filename || 'zil.mp3';
-  bellFilenameEl.textContent = label;
-  bellFilenameEl.title = label;
-  resetBellBtn.classList.toggle('hidden', !isCustom);
+const DEFAULT_SOUND_NAMES = {
+  lesson: 'custom_lesson_bell.mp3',
+  break: 'custom_break_bell.mp3',
+  timer: 'custom_timer_bell.mp3',
+};
+
+function applySoundInfoUI(slot, filename, isCustom) {
+  const defaultName = DEFAULT_SOUND_NAMES[slot] || 'custom_lesson_bell.mp3';
+  const label = filename || defaultName;
+  const nameEl = document.getElementById(`sound-name-${slot}`);
+  if (nameEl) {
+    nameEl.textContent = label;
+    nameEl.title = label;
+  }
+  const resetBtn = document.querySelector(`.sound-reset-btn[data-reset-slot="${slot}"]`);
+  if (resetBtn) {
+    resetBtn.classList.toggle('hidden', !isCustom);
+  }
 }
 
 function syncControlsVisibility() {
@@ -171,15 +188,20 @@ function syncControlsVisibility() {
 }
 
 function syncRingButtonState() {
-  const playing = isBellSoundPlaying();
-  ringNowBtn.classList.toggle('ringing-active', playing);
-  ringNowBtn.title = playing ? "Zili Durdur" : "Zili Şimdi Çal";
-  ringBtnLabel.textContent = playing ? "Zili Durdur" : "Zili Çal";
+  soundPreviewButtons.forEach((btn) => {
+    const slot = btn.dataset.previewSlot;
+    const player = soundPlayers[slot];
+    const isSlotPlaying = (player && !player.paused && !player.ended) || (bellPlaybackPending && activeSoundSlot === slot);
+    btn.classList.toggle('preview-playing', isSlotPlaying);
+    btn.textContent = isSlotPlaying ? '■' : '▶';
+  });
 }
 
-bellAudio.addEventListener('play', syncRingButtonState);
-bellAudio.addEventListener('pause', syncRingButtonState);
-bellAudio.addEventListener('ended', syncRingButtonState);
+Object.values(soundPlayers).forEach((audio) => {
+  audio.addEventListener('play', syncRingButtonState);
+  audio.addEventListener('pause', syncRingButtonState);
+  audio.addEventListener('ended', syncRingButtonState);
+});
 
 function applyScale(width) {
   currentWidth = Math.max(250, Math.min(1920, width));
@@ -188,14 +210,11 @@ function applyScale(width) {
 
   const topHeight = Math.round(BASE_HEIGHT * currentScale);
   const eventHeight = isEventMode ? eventBar.offsetHeight || Math.round(34 * currentScale) : 0;
-  const settingsHeight = isSettingsOpen ? settingsPanel.offsetHeight || Math.round(98 * currentScale) : 0;
-  const updateHeight = !updateBanner.classList.contains('hidden')
-    ? updateBanner.offsetHeight || Math.round(34 * currentScale)
-    : 0;
+  const settingsHeight = isSettingsOpen ? settingsPanel.offsetHeight || Math.round(135 * currentScale) : 0;
   const toastHeight = !toastBanner.classList.contains('hidden')
     ? toastBanner.offsetHeight || Math.round(28 * currentScale)
     : 0;
-  let totalHeight = topHeight + eventHeight + settingsHeight + updateHeight + toastHeight;
+  let totalHeight = topHeight + eventHeight + settingsHeight + toastHeight;
 
   if (isListOpen) {
     const drawerStyles = getComputedStyle(scheduleDrawer);
@@ -221,42 +240,6 @@ function applyScale(width) {
 
   if (window.pywebview && window.pywebview.api) {
     window.pywebview.api.resize_window(Math.round(currentWidth), Math.round(totalHeight));
-  }
-}
-
-async function checkForUpdate(showNoUpdate) {
-  if (!(window.pywebview && window.pywebview.api)) return;
-
-  try {
-    const result = await window.pywebview.api.check_for_update();
-    if (!result.success) {
-      if (showNoUpdate) {
-        showToast(`Güncelleme kontrol edilemedi: ${result.error}`, 'error', 4000);
-      }
-      return;
-    }
-
-    if (result.update_available) {
-      updateReleaseUrl = result.release_url || "https://github.com/yunus2796/okul-zili-widget/releases";
-      updateTitle.textContent = `Yeni sürüm: ${result.latest_version}`;
-      updateDetail.textContent = `Mevcut sürüm: ${result.current_version}`;
-      updateBanner.classList.remove('hidden');
-      requestAnimationFrame(() => applyScale(currentWidth));
-    } else {
-      updateBanner.classList.add('hidden');
-      requestAnimationFrame(() => applyScale(currentWidth));
-      if (showNoUpdate) {
-        if (result.no_release) {
-          showToast("Henüz yayınlanmış bir sürüm bulunmuyor.", 'info');
-        } else {
-          showToast(`Güncel sürümü kullanıyorsunuz (v${result.current_version})`, 'success');
-        }
-      }
-    }
-  } catch (err) {
-    if (showNoUpdate) {
-      showToast(`Güncelleme kontrol edilemedi: ${err}`, 'error', 4000);
-    }
   }
 }
 
@@ -314,22 +297,33 @@ window.addEventListener('pywebviewready', async () => {
         }
       }
 
-      const bellResult = await window.pywebview.api.get_bell_audio();
-      if (bellResult.success) {
-        bellAudio.src = bellResult.data;
-        applyBellInfoUI(bellResult.filename, Boolean(bellResult.is_custom));
-      }
-      const timerEndResult = await window.pywebview.api.get_timer_end_audio();
-      if (timerEndResult.success) {
-        timerEndAudio.src = timerEndResult.data;
+      if (window.pywebview.api.get_all_audio) {
+        const allAudio = await window.pywebview.api.get_all_audio();
+        ['lesson', 'break', 'timer'].forEach((slot) => {
+          const item = allAudio && allAudio[slot];
+          if (item && item.success) {
+            soundPlayers[slot].src = item.data;
+            applySoundInfoUI(slot, item.filename, Boolean(item.is_custom));
+          }
+        });
       } else {
-        console.error("Sayaç bitiş sesi yüklenemedi:", timerEndResult.error);
+        const bellResult = await window.pywebview.api.get_bell_audio();
+        if (bellResult.success) {
+          soundPlayers.lesson.src = bellResult.data;
+          soundPlayers.break.src = bellResult.data;
+          applySoundInfoUI('lesson', bellResult.filename, Boolean(bellResult.is_custom));
+          applySoundInfoUI('break', bellResult.filename, Boolean(bellResult.is_custom));
+        }
+        const timerEndResult = await window.pywebview.api.get_timer_end_audio();
+        if (timerEndResult.success) {
+          soundPlayers.timer.src = timerEndResult.data;
+        }
       }
+      applyAudioVolume();
     } catch (err) {
       console.error("Başlangıç verileri yüklenemedi:", err);
     }
   }
-  checkForUpdate(false);
   loadScheduleFromJSON();
   setInterval(loadScheduleFromJSON, 10000);
 });
@@ -367,8 +361,11 @@ function playSynthesizedBell() {
 function stopBellSound() {
   bellPlaybackRequest += 1;
   bellPlaybackPending = false;
-  bellAudio.pause();
-  bellAudio.currentTime = 0;
+  activeSoundSlot = null;
+  Object.values(soundPlayers).forEach((audio) => {
+    audio.pause();
+    audio.currentTime = 0;
+  });
   synthesizedBellOscillators.forEach((osc) => {
     try {
       osc.stop();
@@ -381,7 +378,8 @@ function stopBellSound() {
 }
 
 function isBellSoundPlaying() {
-  return bellPlaybackPending || (!bellAudio.paused && !bellAudio.ended) || synthesizedBellOscillators.length > 0;
+  const anyAudioPlaying = Object.values(soundPlayers).some((audio) => !audio.paused && !audio.ended);
+  return bellPlaybackPending || anyAudioPlaying || synthesizedBellOscillators.length > 0;
 }
 
 function getEventAudioContext() {
@@ -415,20 +413,24 @@ function playEventMinuteChime() {
 }
 
 function playEventAlarm() {
-  if (isMuted || currentVolume <= 0) return;
-  applyAudioVolume();
-  timerEndAudio.currentTime = 0;
-  timerEndAudio.play().catch((err) => console.error("Sayaç bitiş sesi çalınamadı:", err));
+  playSoundSlot('timer');
 }
 
-function playBellSound() {
+function playSoundSlot(slot = 'lesson') {
   if (isMuted || currentVolume <= 0) return;
+  const targetSlot = soundPlayers[slot] ? slot : 'lesson';
+  const player = soundPlayers[targetSlot];
+
+  stopBellSound();
   applyAudioVolume();
+
   const request = ++bellPlaybackRequest;
   bellPlaybackPending = true;
+  activeSoundSlot = targetSlot;
   syncRingButtonState();
-  bellAudio.currentTime = 0;
-  bellAudio.play()
+
+  player.currentTime = 0;
+  player.play()
     .then(() => {
       if (request === bellPlaybackRequest) bellPlaybackPending = false;
       syncRingButtonState();
@@ -436,20 +438,28 @@ function playBellSound() {
     .catch(() => {
       if (request !== bellPlaybackRequest) return;
       bellPlaybackPending = false;
+      activeSoundSlot = null;
       if (!isMuted) playSynthesizedBell();
       syncRingButtonState();
     });
 }
 
-function toggleManualBellSound() {
+function playBellSound(slot = 'lesson') {
+  playSoundSlot(slot);
+}
+
+function toggleManualBellSound(slot = 'lesson') {
   if (isMuted) {
     showToast("Zil sesi kapalı. Önce sesi açın.", 'info', 2200);
     return;
   }
-  if (isBellSoundPlaying()) {
+  const targetSlot = soundPlayers[slot] ? slot : 'lesson';
+  const player = soundPlayers[targetSlot];
+  const isTargetPlaying = (player && !player.paused && !player.ended) || (bellPlaybackPending && activeSoundSlot === targetSlot);
+  if (isTargetPlaying || (slot === 'lesson' && isBellSoundPlaying())) {
     stopBellSound();
   } else {
-    playBellSound();
+    playSoundSlot(targetSlot);
   }
 }
 
@@ -645,13 +655,25 @@ function renderScheduleList(activeKey) {
     row.querySelector('.edit-row-btn').addEventListener('click', (e) => {
       e.stopPropagation();
       confirmingDeleteIndex = null;
-      editingScheduleIndex = index;
+      let targetIndex = index;
+      if (addingScheduleIndex !== null) {
+        if (addingScheduleIndex < targetIndex) targetIndex -= 1;
+        schedule.splice(addingScheduleIndex, 1);
+        addingScheduleIndex = null;
+      }
+      editingScheduleIndex = targetIndex;
       renderScheduleList(lastActiveSlotKey);
       requestAnimationFrame(() => applyScale(currentWidth));
     });
     row.querySelector('.delete-row-btn').addEventListener('click', (e) => {
       e.stopPropagation();
-      confirmingDeleteIndex = index;
+      let targetIndex = index;
+      if (addingScheduleIndex !== null) {
+        if (addingScheduleIndex < targetIndex) targetIndex -= 1;
+        schedule.splice(addingScheduleIndex, 1);
+        addingScheduleIndex = null;
+      }
+      confirmingDeleteIndex = targetIndex;
       editingScheduleIndex = null;
       renderScheduleList(lastActiveSlotKey);
       requestAnimationFrame(() => applyScale(currentWidth));
@@ -688,7 +710,7 @@ async function persistSchedule(successMsg = null) {
     lastScheduleSignature = JSON.stringify(schedule);
     editingScheduleIndex = null;
     addingScheduleIndex = null;
-    updateSchedule(true);
+    updateSchedule(true, true);
     if (successMsg) {
       showToast(successMsg, 'success', 2200);
     }
@@ -719,14 +741,22 @@ async function saveScheduleRow(index, row) {
     return;
   }
 
+  const previousSlot = schedule[index];
   schedule[index] = { name, type, start, end };
-  await persistSchedule("Ders programı kaydedildi.");
+  const ok = await persistSchedule("Ders programı kaydedildi.");
+  if (!ok) {
+    schedule[index] = previousSlot;
+  }
 }
 
 async function deleteScheduleRow(index) {
   confirmingDeleteIndex = null;
-  schedule.splice(index, 1);
-  await persistSchedule("Saat kaydı silindi.");
+  const removed = schedule.splice(index, 1);
+  const ok = await persistSchedule("Saat kaydı silindi.");
+  if (!ok && removed.length) {
+    schedule.splice(index, 0, removed[0]);
+    renderScheduleList(lastActiveSlotKey);
+  }
 }
 
 function setEventStartButtonState(text, styleClass) {
@@ -862,7 +892,25 @@ eventResetBtn.addEventListener('click', (e) => {
   updateSchedule();
 });
 
-function updateSchedule(forceRenderList = false) {
+function formatDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function triggerTransitionBell(transitionId, slot = 'lesson') {
+  if (!transitionId || transitionId === lastBellTransitionId) return;
+  lastBellTransitionId = transitionId;
+  playBellSound(slot);
+}
+
+window.onBackendSlotTransition = function (transitionId, slot = 'lesson') {
+  triggerTransitionBell(transitionId, slot);
+  updateSchedule();
+};
+
+function updateSchedule(forceRenderList = false, suppressBell = false) {
   const now = new Date();
   const currentSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
@@ -879,23 +927,21 @@ function updateSchedule(forceRenderList = false) {
 
   let currentSlotKey = null;
   let lessonRemainingText = now.toLocaleTimeString('tr-TR', { hour12: false });
+  const nextKey = activeSlot ? `${activeSlot.name}_${activeSlot.start}` : "DERS_DISI";
+
+  if (!isInitialLoad && !suppressBell && lastActiveSlotKey !== null && lastActiveSlotKey !== nextKey) {
+    const transitionId = `${formatDateKey(now)}_${lastActiveSlotKey}_to_${nextKey}`;
+    const bellSlot = (activeSlot && activeSlot.type === 'lesson') ? 'lesson' : 'break';
+    triggerTransitionBell(transitionId, bellSlot);
+  }
+  lastActiveSlotKey = nextKey;
 
   if (activeSlot) {
-    currentSlotKey = `${activeSlot.name}_${activeSlot.start}`;
-    if (!isInitialLoad && lastActiveSlotKey !== currentSlotKey) {
-      playBellSound();
-    }
-    lastActiveSlotKey = currentSlotKey;
-
+    currentSlotKey = nextKey;
     const remaining = activeSlot.endSec - currentSeconds;
     const mins = Math.floor(remaining / 60);
     const secs = remaining % 60;
     lessonRemainingText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  } else {
-    if (!isInitialLoad && lastActiveSlotKey !== "DERS_DISI") {
-      playBellSound();
-    }
-    lastActiveSlotKey = "DERS_DISI";
   }
 
   // 2. Etkinlik Sayacı Geri Sayımı
@@ -1124,14 +1170,55 @@ settingsBtn.addEventListener('click', (e) => {
   requestAnimationFrame(() => applyScale(currentWidth));
 });
 
+function minutesToTimeStr(totalMinutes) {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, totalMinutes));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function suggestNextSlotTimes() {
+  if (!schedule.length) {
+    return { start: "08:30", end: "09:15" };
+  }
+  const last = schedule[schedule.length - 1];
+  const lastEndMin = Math.floor(timeToSeconds(last.end) / 60);
+  if (lastEndMin >= 23 * 60 + 50) {
+    return { start: "08:30", end: "09:15" };
+  }
+  const startMin = lastEndMin;
+  const endMin = Math.min(23 * 60 + 59, startMin + 45);
+  return {
+    start: minutesToTimeStr(startMin),
+    end: minutesToTimeStr(endMin),
+  };
+}
+
 document.getElementById('add-schedule-btn').addEventListener('click', (e) => {
   e.stopPropagation();
   confirmingDeleteIndex = null;
+
+  // Zaten kaydedilmemiş yeni saat taslağı açıksa yeni hayalet satır oluşturma
+  if (addingScheduleIndex !== null && editingScheduleIndex === addingScheduleIndex) {
+    const existingInput = scheduleListItems.querySelector('.name-input');
+    if (existingInput) {
+      existingInput.focus();
+      existingInput.select();
+    }
+    scheduleDrawer.scrollTop = scheduleDrawer.scrollHeight;
+    return;
+  }
+
+  if (addingScheduleIndex !== null) {
+    schedule.splice(addingScheduleIndex, 1);
+    addingScheduleIndex = null;
+  }
   if (editingScheduleIndex !== null) {
     editingScheduleIndex = null;
   }
 
-  const newSlot = { name: "Yeni Saat", type: "lesson", start: "08:30", end: "09:15" };
+  const { start, end } = suggestNextSlotTimes();
+  const newSlot = { name: "Yeni Saat", type: "lesson", start, end };
   schedule.push(newSlot);
   editingScheduleIndex = schedule.length - 1;
   addingScheduleIndex = editingScheduleIndex;
@@ -1139,25 +1226,12 @@ document.getElementById('add-schedule-btn').addEventListener('click', (e) => {
   requestAnimationFrame(() => {
     applyScale(currentWidth);
     scheduleDrawer.scrollTop = scheduleDrawer.scrollHeight;
+    const nameInput = scheduleListItems.querySelector('.name-input');
+    if (nameInput) {
+      nameInput.focus();
+      nameInput.select();
+    }
   });
-});
-
-document.getElementById('check-update-btn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  checkForUpdate(true);
-});
-
-openUpdateBtn.addEventListener('click', async (e) => {
-  e.stopPropagation();
-  if (updateReleaseUrl && window.pywebview) {
-    await window.pywebview.api.open_release_page(updateReleaseUrl);
-  }
-});
-
-document.getElementById('close-update-btn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  updateBanner.classList.add('hidden');
-  requestAnimationFrame(() => applyScale(currentWidth));
 });
 
 soundBtn.addEventListener('click', (e) => {
@@ -1170,11 +1244,6 @@ soundBtn.addEventListener('click', (e) => {
   } else {
     resumeEventAudioContext();
   }
-});
-
-document.getElementById('ring-now-btn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  toggleManualBellSound();
 });
 
 pinBtn.addEventListener('click', async (e) => {
@@ -1229,43 +1298,57 @@ volumeSlider.addEventListener('change', (e) => {
   saveAppSettings({ volume: currentVolume });
 });
 
-chooseBellBtn.addEventListener('click', async (e) => {
-  e.stopPropagation();
-  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.choose_bell_file)) return;
-  try {
-    const res = await window.pywebview.api.choose_bell_file();
-    if (!res || res.cancelled) return;
-    if (!res.success) {
-      showToast(`Zil seçilemedi: ${res.error}`, 'error', 3500);
-      return;
-    }
-    stopBellSound();
-    bellAudio.src = res.data;
-    applyBellInfoUI(res.filename, Boolean(res.is_custom));
-    showToast(`Zil sesi değişti: ${res.filename}`, 'success', 2500);
-    requestAnimationFrame(() => applyScale(currentWidth));
-  } catch (err) {
-    showToast(`Zil seçilemedi: ${err}`, 'error', 3500);
-  }
+soundPreviewButtons.forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const slot = btn.dataset.previewSlot;
+    toggleManualBellSound(slot);
+  });
 });
 
-resetBellBtn.addEventListener('click', async (e) => {
-  e.stopPropagation();
-  if (!(window.pywebview && window.pywebview.api && window.pywebview.api.reset_bell_file)) return;
-  try {
-    const res = await window.pywebview.api.reset_bell_file();
-    if (!res || !res.success) {
-      showToast(`Varsayılan zil yüklenemedi`, 'error', 3000);
-      return;
+soundChooseButtons.forEach((btn) => {
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const slot = btn.dataset.chooseSlot;
+    if (!(window.pywebview && window.pywebview.api && window.pywebview.api.choose_sound_file)) return;
+    try {
+      const res = await window.pywebview.api.choose_sound_file(slot);
+      if (!res || res.cancelled) return;
+      if (!res.success) {
+        showToast(`${SOUND_LABELS[slot]} seçilemedi: ${res.error}`, 'error', 3500);
+        return;
+      }
+      stopBellSound();
+      soundPlayers[slot].src = res.data;
+      applySoundInfoUI(slot, res.filename, Boolean(res.is_custom));
+      showToast(`${SOUND_LABELS[slot]} değişti: ${res.filename}`, 'success', 2500);
+      requestAnimationFrame(() => applyScale(currentWidth));
+    } catch (err) {
+      showToast(`Ses seçilemedi: ${err}`, 'error', 3500);
     }
-    stopBellSound();
-    bellAudio.src = res.data;
-    applyBellInfoUI(res.filename, Boolean(res.is_custom));
-    showToast("Varsayılan zil sesine dönüldü.", 'info', 2200);
-    requestAnimationFrame(() => applyScale(currentWidth));
-  } catch (err) {
-    showToast(`Sıfırlanamadı: ${err}`, 'error', 3000);
-  }
+  });
+});
+
+soundResetButtons.forEach((btn) => {
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const slot = btn.dataset.resetSlot;
+    if (!(window.pywebview && window.pywebview.api && window.pywebview.api.reset_sound_file)) return;
+    try {
+      const res = await window.pywebview.api.reset_sound_file(slot);
+      if (!res || !res.success) {
+        showToast(`Varsayılan ses yüklenemedi`, 'error', 3000);
+        return;
+      }
+      stopBellSound();
+      soundPlayers[slot].src = res.data;
+      applySoundInfoUI(slot, res.filename, Boolean(res.is_custom));
+      showToast(`${SOUND_LABELS[slot]} varsayılana döndü.`, 'info', 2200);
+      requestAnimationFrame(() => applyScale(currentWidth));
+    } catch (err) {
+      showToast(`Sıfırlanamadı: ${err}`, 'error', 3000);
+    }
+  });
 });
 
 // KLAVYE KISAYOLLARI
@@ -1341,7 +1424,6 @@ document.getElementById('widget-container').addEventListener('mousedown', async 
     e.target.closest('#controls-row') ||
     e.target.closest('#settings-panel') ||
     e.target.closest('#event-bar') ||
-    e.target.closest('#update-banner') ||
     e.target.closest('#toast-banner') ||
     e.target.closest('#schedule-drawer') ||
     e.target.closest('#resize-handle')
