@@ -16,7 +16,7 @@ import sys
 import tempfile
 from PIL import Image
 
-APP_VERSION = "1.1.0.0"
+APP_VERSION = "1.2.0.0"
 PACKAGE_NAME = "YunusSevimli.OkulZiliWidget"
 PUBLISHER = "CN=81858061-103F-432D-8770-9E5D45936978"
 PUBLISHER_DISPLAY_NAME = "Yunus Sevimli"
@@ -25,8 +25,6 @@ DESCRIPTION = "Okul derslerini, teneffusleri ve ozel etkinlikleri takip eden mas
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DIST_DIR = os.path.join(BASE_DIR, "dist", "OkulZiliWidget")
-STAGING_DIR = os.path.join(tempfile.gettempdir(), "okulzili_msix_build")
-ASSETS_DIR = os.path.join(STAGING_DIR, "Assets")
 STORE_LISTING_DIR = os.path.join(BASE_DIR, "store_assets")
 OUTPUT_MSIX = os.path.join(BASE_DIR, f"OkulZiliWidget_{APP_VERSION}_x64.msix")
 ICON_PATH = os.path.join(BASE_DIR, "icon.ico")
@@ -94,19 +92,19 @@ def make_centered_png(source_img: Image.Image, size: tuple[int, int], padding_ra
     canvas.save(out_path, format="PNG")
 
 
-def generate_assets():
-    os.makedirs(ASSETS_DIR, exist_ok=True)
+def generate_assets(assets_dir: str):
+    os.makedirs(assets_dir, exist_ok=True)
     os.makedirs(STORE_LISTING_DIR, exist_ok=True)
 
     with Image.open(ICON_PATH) as ico:
         # En yüksek çözünürlüklü katmanı al
         src = ico.convert("RGBA")
 
-    make_centered_png(src, (50, 50), 0.08, os.path.join(ASSETS_DIR, "StoreLogo.png"))
-    make_centered_png(src, (44, 44), 0.08, os.path.join(ASSETS_DIR, "Square44x44Logo.png"))
-    make_centered_png(src, (150, 150), 0.16, os.path.join(ASSETS_DIR, "Square150x150Logo.png"))
-    make_centered_png(src, (310, 150), 0.18, os.path.join(ASSETS_DIR, "Wide310x150Logo.png"))
-    make_centered_png(src, (620, 300), 0.22, os.path.join(ASSETS_DIR, "SplashScreen.png"))
+    make_centered_png(src, (50, 50), 0.08, os.path.join(assets_dir, "StoreLogo.png"))
+    make_centered_png(src, (44, 44), 0.08, os.path.join(assets_dir, "Square44x44Logo.png"))
+    make_centered_png(src, (150, 150), 0.16, os.path.join(assets_dir, "Square150x150Logo.png"))
+    make_centered_png(src, (310, 150), 0.18, os.path.join(assets_dir, "Wide310x150Logo.png"))
+    make_centered_png(src, (620, 300), 0.22, os.path.join(assets_dir, "SplashScreen.png"))
 
     # Partner Center mağaza listelemesi için 300x300 logo (koyu arka planlı)
     make_centered_png(src, (300, 300), 0.14, os.path.join(STORE_LISTING_DIR, "StoreLogo_300x300.png"), bg_rgba=(13, 15, 22, 255))
@@ -134,34 +132,35 @@ def main():
         print("  python -m PyInstaller --noconfirm OkulZiliWidget.spec")
         sys.exit(1)
 
-    if os.path.exists(STAGING_DIR):
-        shutil.rmtree(STAGING_DIR)
-    shutil.copytree(DIST_DIR, STAGING_DIR)
+    with tempfile.TemporaryDirectory(prefix="okulzili_msix_", ignore_cleanup_errors=True) as tmp_root:
+        staging_dir = os.path.join(tmp_root, "pkg")
+        assets_dir = os.path.join(staging_dir, "Assets")
+        shutil.copytree(DIST_DIR, staging_dir)
 
-    generate_assets()
+        generate_assets(assets_dir)
 
-    manifest_path = os.path.join(STAGING_DIR, "AppxManifest.xml")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        f.write(APPX_MANIFEST)
+        manifest_path = os.path.join(staging_dir, "AppxManifest.xml")
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            f.write(APPX_MANIFEST)
 
-    print(f"MSIX hazırlık klasörü oluşturuldu: {STAGING_DIR}")
-    print(f"Mağaza 300x300 logosu oluşturuldu: {os.path.join(STORE_LISTING_DIR, 'StoreLogo_300x300.png')}")
+        print(f"MSIX hazırlık klasörü oluşturuldu: {staging_dir}")
+        print(f"Mağaza 300x300 logosu oluşturuldu: {os.path.join(STORE_LISTING_DIR, 'StoreLogo_300x300.png')}")
 
-    makeappx = find_makeappx()
-    if makeappx:
-        print(f"makeappx bulundu: {makeappx}")
-        cmd = [makeappx, "pack", "/d", STAGING_DIR, "/p", OUTPUT_MSIX, "/o"]
-        result = subprocess.run(cmd, check=False)
-        if result.returncode == 0:
-            print(f"\nBAŞARILI! MSIX paketi hazır: {OUTPUT_MSIX}")
+        makeappx = find_makeappx()
+        if makeappx:
+            print(f"makeappx bulundu: {makeappx}")
+            cmd = [makeappx, "pack", "/d", staging_dir, "/p", OUTPUT_MSIX, "/o"]
+            result = subprocess.run(cmd, check=False)
+            if result.returncode == 0:
+                print(f"\nBAŞARILI! MSIX paketi hazır: {OUTPUT_MSIX}")
+            else:
+                print("\nHATA: makeappx paketleme sırasında hata döndürdü.")
+                sys.exit(result.returncode)
         else:
-            print("\nHATA: makeappx paketleme sırasında hata döndürdü.")
-            sys.exit(result.returncode)
-    else:
-        print("\nBILGI: makeappx.exe bulunamadı.")
-        print("Windows SDK App Certification / Packaging araçlarını kurduktan sonra bu betiği tekrar çalıştırın:")
-        print("  winget install Microsoft.WindowsSDK.10.0.26100")
-        print("  python build_msix.py")
+            print("\nBILGI: makeappx.exe bulunamadı.")
+            print("Windows SDK App Certification / Packaging araçlarını kurduktan sonra bu betiği tekrar çalıştırın:")
+            print("  winget install Microsoft.WindowsSDK.10.0.26100")
+            print("  python build_msix.py")
 
 
 if __name__ == "__main__":

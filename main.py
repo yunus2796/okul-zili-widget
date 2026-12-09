@@ -12,7 +12,7 @@ import base64
 import shutil
 import webview
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 APP_TITLE = "Okul Zili Widget"
 APP_MUTEX_NAME = "OkulZiliWidget_SingleInstance_Mutex"
 BASE_WIDTH = 410
