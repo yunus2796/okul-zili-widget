@@ -6,14 +6,8 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
-        ('index.html', '.'),
-        ('style.css', '.'),
-        ('app.js', '.'),
-        ('icon.ico', '.'),
-        ('program.json', '.'),
-        ('custom_lesson_bell.mp3', '.'),
-        ('custom_break_bell.mp3', '.'),
-        ('custom_timer_bell.mp3', '.'),
+        ('ui', 'ui'),
+        ('assets', 'assets'),
     ],
     hiddenimports=[],
     hookspath=[],
@@ -41,7 +35,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['icon.ico'],
+    icon=['assets/icon.ico'],
     version='version_info.txt',
 )
 

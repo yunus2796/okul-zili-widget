@@ -5,7 +5,7 @@ Bu betik:
 1. dist/OkulZiliWidget/ klasörünü msix_build/ içine kopyalar.
 2. icon.ico dosyasından Microsoft Store için gerekli PNG logoları üretir.
 3. Partner Center kimlik bilgileriyle AppxManifest.xml dosyasını oluşturur.
-4. Bilgisayarda makeappx.exe varsa doğrudan OkulZiliWidget_1.1.0.0_x64.msix dosyasını paketler.
+4. Bilgisayarda makeappx.exe varsa doğrudan OkulZiliWidget_1.3.0.0_x64.msix dosyasını paketler.
 """
 
 import glob
@@ -16,7 +16,7 @@ import sys
 import tempfile
 from PIL import Image
 
-APP_VERSION = "1.2.0.0"
+APP_VERSION = "1.3.0.0"
 PACKAGE_NAME = "YunusSevimli.OkulZiliWidget"
 PUBLISHER = "CN=81858061-103F-432D-8770-9E5D45936978"
 PUBLISHER_DISPLAY_NAME = "Yunus Sevimli"
@@ -27,7 +27,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DIST_DIR = os.path.join(BASE_DIR, "dist", "OkulZiliWidget")
 STORE_LISTING_DIR = os.path.join(BASE_DIR, "store_assets")
 OUTPUT_MSIX = os.path.join(BASE_DIR, f"OkulZiliWidget_{APP_VERSION}_x64.msix")
-ICON_PATH = os.path.join(BASE_DIR, "icon.ico")
+ICON_PATH = os.path.join(BASE_DIR, "assets", "icon.ico")
 
 APPX_MANIFEST = f"""<?xml version="1.0" encoding="utf-8"?>
 <Package

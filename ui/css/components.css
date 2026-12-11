@@ -1,0 +1,353 @@
+/* Okul Zili Widget — Özel Animasyonlu Arayüz Bileşenleri (Uiverse.io) */
+
+/*
+ * From Uiverse.io by MuhammadHasann - https://uiverse.io/MuhammadHasann/popular-seahorse-73
+ * MIT License, Copyright (c) MuhammadHasann (Muhammad Hasan)
+ */
+.sound-play-toggle {
+  width: calc(36px * var(--scale));
+  height: calc(18px * var(--scale));
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sound-play-input {
+  display: none;
+}
+
+.sound-play-label {
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: calc(2px * var(--scale));
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(71, 85, 105, 0.55);
+  border-radius: 9999px;
+  box-shadow: 0 0 10px -6px rgba(254, 254, 254, 0.5);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sound-play-label:hover {
+  border-color: rgba(34, 211, 238, 0.6);
+}
+
+.sound-play-knob {
+  position: relative;
+  display: block;
+  width: calc(13px * var(--scale));
+  height: calc(13px * var(--scale));
+  background: #475569;
+  border-radius: 9999px;
+  transition: all 0.45s cubic-bezier(1, 0, 0, 1);
+}
+
+.sound-play-label:hover .sound-play-knob {
+  background: #0891b2;
+}
+
+.sound-play-input:checked + .sound-play-label {
+  border-color: rgba(244, 63, 94, 0.6);
+}
+
+.sound-play-input:checked + .sound-play-label .sound-play-knob {
+  background: #f43f5e;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
+  transform: translateX(calc(17px * var(--scale)));
+}
+
+.sound-play-glyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-block;
+  width: calc(6.5px * var(--scale));
+  height: calc(6.5px * var(--scale));
+  background: #fefefe;
+  border-radius: 1.5px;
+  clip-path: polygon(25% 0, 75% 50%, 25% 100%, 25% 51%);
+  transition: all 0.45s cubic-bezier(1, 0, 0, 1);
+}
+
+.sound-play-input:checked + .sound-play-label .sound-play-glyph {
+  width: calc(5.5px * var(--scale));
+  height: calc(5.5px * var(--scale));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+}
+
+
+/*
+ * From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/fuzzy-bullfrog-72
+ * MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü)
+ */
+.wizard-glow-btn {
+  height: calc(22px * var(--scale));
+  padding: 0 calc(11px * var(--scale));
+  border-radius: 9999px;
+  cursor: pointer;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background-color: rgba(241, 245, 249, 0.92);
+  color: #1e1b4b;
+  box-shadow: rgba(0, 0, 0, 0.15) 0 0 8px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-size: calc(9px * var(--scale));
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.4s ease;
+}
+
+.wizard-glow-btn:hover,
+.wizard-glow-btn.active-purple {
+  letter-spacing: 2px;
+  background-color: hsl(261deg 80% 48%);
+  border-color: hsl(261deg 80% 62%);
+  color: hsl(0, 0%, 100%);
+  box-shadow: rgba(93, 24, 220, 0.75) 0 4px 16px 0;
+}
+
+.wizard-glow-btn:active {
+  letter-spacing: 2px;
+  background-color: hsl(261deg 80% 48%);
+  color: hsl(0, 0%, 100%);
+  box-shadow: rgba(93, 24, 220, 0) 0 0 0 0;
+  transform: translateY(2px);
+  transition: 100ms;
+}
+
+/*
+ * From Uiverse.io by Maximinodotpy - https://uiverse.io/Maximinodotpy/thin-sheep-13
+ * MIT License, Copyright (c) Maximinodotpy (Maxim Maeder)
+ */
+.float-input-group {
+  position: relative;
+  margin-top: calc(5px * var(--scale));
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.float-input-group--inline {
+  width: calc(96px * var(--scale));
+  flex: 0 0 auto;
+  margin-top: calc(3px * var(--scale));
+}
+
+.float-input-group input {
+  width: 100%;
+  height: calc(28px * var(--scale));
+  padding: calc(4px * var(--scale)) calc(9px * var(--scale));
+  font-size: calc(10.5px * var(--scale));
+  color: #f1f5f9;
+  outline: none;
+  border: 1.5px solid rgba(100, 116, 139, 0.55);
+  background-color: rgba(15, 23, 42, 0.65);
+  border-radius: calc(10px * var(--scale));
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.float-input-group label {
+  position: absolute;
+  top: 50%;
+  left: calc(8px * var(--scale));
+  transform: translateY(-50%);
+  padding: 0 calc(4px * var(--scale));
+  font-size: calc(10px * var(--scale));
+  color: #94a3b8;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 4px;
+  transition: all 0.25s ease;
+}
+
+.float-input-group :is(input:focus, input:valid, input:not(:placeholder-shown)) ~ label {
+  top: 0;
+  transform: translateY(-50%) scale(0.84);
+  transform-origin: left center;
+  background-color: #0b1120;
+  color: #67e8f9;
+}
+
+.wizard-panel .float-input-group :is(input:focus, input:valid, input:not(:placeholder-shown)) ~ label {
+  background-color: #1c1033;
+  color: #d8b4fe;
+}
+
+.float-input-group :is(input:focus, input:valid) {
+  border-color: rgba(34, 211, 238, 0.65);
+}
+
+.float-input-group input:focus {
+  border-color: #22d3ee;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+}
+
+.wizard-panel .float-input-group input:focus {
+  border-color: #c084fc;
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.25);
+}
+
+/*
+ * From Uiverse.io by aaronross1 - https://uiverse.io/aaronross1/kind-bobcat-81
+ * MIT License, Copyright (c) aaronross1
+ *
+ * From Uiverse.io by aaronross1 - https://uiverse.io/aaronross1/swift-seahorse-12
+ * MIT License, Copyright (c) aaronross1
+ */
+.schedule-edit-pill,
+.schedule-delete-pill {
+  width: calc(22px * var(--scale));
+  height: calc(22px * var(--scale));
+  border-radius: 50%;
+  background-color: rgba(15, 23, 42, 0.9);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: width 0.28s ease, border-radius 0.28s ease, background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+  overflow: hidden;
+  position: relative;
+  padding: 0;
+  flex-shrink: 0;
+  text-decoration: none !important;
+}
+
+.schedule-edit-pill {
+  margin-left: 4px;
+  border: 1px solid rgba(6, 182, 212, 0.35);
+}
+
+.schedule-delete-pill {
+  border: 1px solid rgba(244, 63, 94, 0.35);
+}
+
+.schedule-edit-pill-icon,
+.schedule-delete-pill-icon {
+  width: calc(10px * var(--scale));
+  height: calc(10px * var(--scale));
+  flex-shrink: 0;
+  transition: transform 0.3s ease, width 0.3s ease, fill 0.25s ease;
+}
+
+.schedule-edit-pill-icon path {
+  fill: #67e8f9;
+  transition: fill 0.25s ease;
+}
+
+.schedule-delete-pill-icon path {
+  fill: #fda4af;
+  transition: fill 0.25s ease;
+}
+
+.schedule-edit-pill::before,
+.schedule-delete-pill::before {
+  display: none;
+  color: #ffffff;
+  font-size: calc(2px * var(--scale));
+  white-space: nowrap;
+  transition: opacity 0.28s ease, font-size 0.28s ease;
+}
+
+.schedule-edit-pill::before {
+  content: "Düzenle";
+}
+
+.schedule-delete-pill::before {
+  content: "Sil";
+}
+
+.schedule-edit-pill:hover {
+  width: calc(68px * var(--scale));
+  border-radius: 999px;
+  background-color: #0891b2;
+  border-color: rgba(34, 211, 238, 0.8);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+
+.schedule-delete-pill:hover {
+  width: calc(48px * var(--scale));
+  border-radius: 999px;
+  background-color: #e11d48;
+  border-color: rgba(251, 113, 133, 0.85);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.4);
+}
+
+.schedule-edit-pill:hover .schedule-edit-pill-icon,
+.schedule-delete-pill:hover .schedule-delete-pill-icon {
+  width: calc(10px * var(--scale));
+  transform: rotate(360deg);
+}
+
+.schedule-edit-pill:hover .schedule-edit-pill-icon path,
+.schedule-delete-pill:hover .schedule-delete-pill-icon path {
+  fill: #ffffff;
+}
+
+.schedule-edit-pill:hover::before,
+.schedule-delete-pill:hover::before {
+  display: block;
+  padding-right: calc(5px * var(--scale));
+  font-size: calc(9.5px * var(--scale));
+  opacity: 1;
+}
+
+/*
+ * From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/nasty-moose-44
+ * MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
+ */
+.settings-bars-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3.2px * var(--scale));
+}
+
+.settings-bar {
+  width: 58%;
+  height: max(1.5px, calc(1.5px * var(--scale)));
+  background-color: currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-radius: 2px;
+}
+
+.settings-bar::before {
+  content: "";
+  width: calc(2px * var(--scale));
+  height: calc(2px * var(--scale));
+  background-color: #0d0f16;
+  position: absolute;
+  border-radius: 50%;
+  border: max(1.3px, calc(1.4px * var(--scale))) solid currentColor;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 0 4px rgba(103, 232, 249, 0.35);
+}
+
+.settings-bar--1::before {
+  transform: translateX(calc(-2.5px * var(--scale)));
+}
+
+.settings-bar--2::before {
+  transform: translateX(calc(2.5px * var(--scale)));
+}
+
+.settings-bars-btn:hover .settings-bar--1::before,
+.settings-bars-btn.active-cyan .settings-bar--1::before {
+  transform: translateX(calc(2.5px * var(--scale)));
+}
+
+.settings-bars-btn:hover .settings-bar--2::before,
+.settings-bars-btn.active-cyan .settings-bar--2::before {
+  transform: translateX(calc(-2.5px * var(--scale)));
+}

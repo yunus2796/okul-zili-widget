@@ -1,0 +1,188 @@
+/* Okul Zili Widget — Tam Ekran (Büyük Tahta / Sınav) Düzeni */
+
+/* Tam Ekran (Büyük Tahta / Sınav) Modu */
+body.fullscreen-mode #widget-container {
+  cursor: default;
+}
+
+body.fullscreen-mode #resize-handle {
+  display: none !important;
+}
+
+body.fullscreen-mode #top-card {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(24px, 3.5vh, 48px) clamp(28px, 4vw, 64px);
+}
+
+body.fullscreen-mode.drawer-open #top-card {
+  flex: 0 0 auto;
+  padding: 16px clamp(28px, 4vw, 64px);
+}
+
+body.fullscreen-mode.drawer-open .mid-row {
+  flex: 0 0 auto;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+body.fullscreen-mode.drawer-open .timer-group {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 14px;
+}
+
+body.fullscreen-mode.drawer-open #timer-display {
+  font-size: clamp(48px, 7vh, 84px);
+}
+
+body.fullscreen-mode.drawer-open #session-tag {
+  font-size: 13px;
+  padding: 4px 10px;
+}
+
+body.fullscreen-mode.drawer-open #secondary-display {
+  font-size: clamp(18px, 2.2vh, 26px);
+}
+
+body.fullscreen-mode #settings-panel,
+body.fullscreen-mode #schedule-drawer,
+body.fullscreen-mode #event-bar,
+body.fullscreen-mode #toast-banner {
+  position: relative;
+  z-index: 20;
+}
+
+body.fullscreen-mode #schedule-drawer {
+  flex: 1 1 auto;
+  max-height: none !important;
+}
+
+body.fullscreen-mode #session-title {
+  font-size: clamp(20px, 2.2vw, 34px);
+  gap: 12px;
+}
+
+body.fullscreen-mode .status-indicator,
+body.fullscreen-mode .status-dot {
+  width: 14px;
+  height: 14px;
+}
+
+body.fullscreen-mode #widget-container:hover #controls-row,
+body.fullscreen-mode #controls-row.controls-visible {
+  max-width: 340px;
+}
+
+body.fullscreen-mode .ctrl-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+body.fullscreen-mode .ctrl-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+body.fullscreen-mode .settings-bars-btn {
+  gap: 5px;
+}
+
+body.fullscreen-mode .settings-bar {
+  height: 2px;
+}
+
+body.fullscreen-mode .settings-bar::before {
+  width: 3px;
+  height: 3px;
+  border-width: 2px;
+}
+
+body.fullscreen-mode .settings-bar--1::before {
+  transform: translateX(-4px);
+}
+
+body.fullscreen-mode .settings-bar--2::before {
+  transform: translateX(4px);
+}
+
+body.fullscreen-mode .settings-bars-btn:hover .settings-bar--1::before,
+body.fullscreen-mode .settings-bars-btn.active-cyan .settings-bar--1::before {
+  transform: translateX(4px);
+}
+
+body.fullscreen-mode .settings-bars-btn:hover .settings-bar--2::before,
+body.fullscreen-mode .settings-bars-btn.active-cyan .settings-bar--2::before {
+  transform: translateX(-4px);
+}
+
+body.fullscreen-mode .mid-row {
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.5vh, 28px);
+  margin-top: 0;
+}
+
+body.fullscreen-mode .timer-group {
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2vh, 22px);
+}
+
+body.fullscreen-mode #timer-display {
+  font-size: clamp(110px, 20vw, 280px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+body.fullscreen-mode #session-tag {
+  font-size: clamp(15px, 1.5vw, 24px);
+  padding: 6px 18px;
+  border-radius: 8px;
+}
+
+body.fullscreen-mode .secondary-wrap {
+  text-align: center;
+}
+
+body.fullscreen-mode #secondary-display {
+  font-size: clamp(22px, 2.4vw, 40px);
+}
+
+body.fullscreen-mode #progress-track {
+  height: 10px;
+  margin-top: 12px;
+}
+
+body.fullscreen-mode #event-bar {
+  padding: 14px clamp(28px, 4vw, 64px);
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+body.fullscreen-mode .event-chip {
+  font-size: 15px;
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+
+body.fullscreen-mode #custom-min-input {
+  width: 68px;
+}
+
+body.fullscreen-mode #toast-banner {
+  padding: 10px clamp(28px, 4vw, 64px);
+}
+
+body.fullscreen-mode #toast-message {
+  font-size: 14px;
+}

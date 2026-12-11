@@ -1,0 +1,436 @@
+/* Okul Zili Widget — Çoklu Tema Paletleri (Aydınlık, Zümrüt, Gece Moru) */
+
+/* =========================================================
+   1. AYDINLIK TEMA (LIGHT — Gündüz Akıllı Tahta İçin Yüksek Kontrast)
+   ========================================================= */
+body[data-theme="light"] {
+  color-scheme: light;
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+body[data-theme="light"] .glass-panel {
+  background: linear-gradient(135deg, #ffffff 0%, #e8eff7 100%);
+  border-color: rgba(2, 132, 199, 0.4);
+}
+
+body[data-theme="light"] .glass-panel::before {
+  background: radial-gradient(
+    ellipse 75% 65% at 15% 0%,
+    rgba(14, 165, 233, 0.14) 0%,
+    transparent 72%
+  );
+}
+
+body[data-theme="light"] .glass-panel.break-mode {
+  border-color: rgba(217, 119, 6, 0.55);
+}
+
+body[data-theme="light"] .glass-panel.event-mode {
+  border-color: rgba(147, 51, 234, 0.55);
+}
+
+body[data-theme="light"] #timer-display {
+  color: #0f172a;
+  text-shadow: 0 2px 12px rgba(2, 132, 199, 0.18);
+}
+
+body[data-theme="light"] #timer-display.timer-warning {
+  color: #b45309;
+  text-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}
+
+body[data-theme="light"] #timer-display.timer-critical {
+  color: #be123c;
+  text-shadow: 0 0 12px rgba(244, 63, 94, 0.35);
+}
+
+body[data-theme="light"] #session-title.theme-cyan { color: #0369a1; }
+body[data-theme="light"] #session-title.theme-amber { color: #b45309; }
+body[data-theme="light"] #session-title.theme-purple { color: #7e22ce; }
+body[data-theme="light"] #session-title.theme-rose { color: #be123c; }
+body[data-theme="light"] #session-title.theme-idle { color: #475569; }
+
+body[data-theme="light"] #session-tag.tag-cyan {
+  color: #0369a1;
+  background-color: rgba(14, 165, 233, 0.14);
+  border-color: rgba(2, 132, 199, 0.3);
+}
+
+body[data-theme="light"] #session-tag.tag-amber {
+  color: #b45309;
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+body[data-theme="light"] #session-tag.tag-purple {
+  color: #7e22ce;
+  background-color: rgba(168, 85, 247, 0.15);
+  border-color: rgba(147, 51, 234, 0.32);
+}
+
+body[data-theme="light"] #session-tag.tag-idle {
+  color: #475569;
+  background-color: rgba(148, 163, 184, 0.22);
+  border-color: rgba(100, 116, 139, 0.3);
+}
+
+body[data-theme="light"] #secondary-display {
+  color: #475569;
+}
+
+body[data-theme="light"] .secondary-accent {
+  color: #0284c7;
+}
+
+body[data-theme="light"] #progress-track {
+  background-color: rgba(148, 163, 184, 0.35);
+}
+
+body[data-theme="light"] .ctrl-btn {
+  color: #475569;
+}
+
+body[data-theme="light"] .ctrl-btn--cyan:hover,
+body[data-theme="light"] .ctrl-btn.active-cyan {
+  color: #0284c7;
+  background-color: rgba(14, 165, 233, 0.16);
+}
+
+body[data-theme="light"] .settings-bar::before {
+  background-color: #f8fafc;
+}
+
+body[data-theme="light"] #settings-panel,
+body[data-theme="light"] #schedule-drawer {
+  background-color: rgba(241, 245, 249, 0.94);
+  border-top-color: rgba(148, 163, 184, 0.4);
+}
+
+body[data-theme="light"] #event-bar {
+  background-color: rgba(243, 232, 255, 0.78);
+  border-top-color: rgba(168, 85, 247, 0.3);
+}
+
+body[data-theme="light"] .settings-item-btn,
+body[data-theme="light"] .day-chip,
+body[data-theme="light"] .chip-slate {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(148, 163, 184, 0.55);
+  color: #334155;
+}
+
+body[data-theme="light"] .settings-item-btn.active-cyan,
+body[data-theme="light"] .day-chip.active,
+body[data-theme="light"] .chip-cyan {
+  background-color: rgba(14, 165, 233, 0.16);
+  border-color: rgba(2, 132, 199, 0.5);
+  color: #0369a1;
+}
+
+body[data-theme="light"] .chip-purple {
+  background-color: rgba(168, 85, 247, 0.15);
+  border-color: rgba(147, 51, 234, 0.35);
+  color: #6b21a8;
+}
+
+body[data-theme="light"] .chip-emerald {
+  background-color: rgba(16, 185, 129, 0.18);
+  border-color: rgba(5, 150, 105, 0.45);
+  color: #047857;
+}
+
+body[data-theme="light"] .slider-label,
+body[data-theme="light"] .bell-label,
+body[data-theme="light"] .drawer-title {
+  color: #475569;
+}
+
+body[data-theme="light"] .slider-value {
+  color: #0284c7;
+}
+
+body[data-theme="light"] .bell-filename,
+body[data-theme="light"] .schedule-row--lesson {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .schedule-row--break,
+body[data-theme="light"] .row-right {
+  color: #64748b;
+}
+
+body[data-theme="light"] .schedule-row--current-lesson {
+  background-color: rgba(14, 165, 233, 0.18);
+  color: #0c4a6e;
+  border-color: rgba(2, 132, 199, 0.45);
+  border-left-color: #0284c7;
+}
+
+body[data-theme="light"] .schedule-row--current-break {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #78350f;
+  border-color: rgba(217, 119, 6, 0.45);
+  border-left-color: #d97706;
+}
+
+body[data-theme="light"] .row-right--current {
+  color: inherit;
+}
+
+body[data-theme="light"] .schedule-edit-input,
+body[data-theme="light"] .schedule-edit-select,
+body[data-theme="light"] .float-input-group input,
+body[data-theme="light"] #custom-min-input {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: rgba(148, 163, 184, 0.7);
+}
+
+body[data-theme="light"] .float-input-group :is(input:focus, input:valid, input:not(:placeholder-shown)) ~ label {
+  background-color: #f1f5f9;
+  color: #0284c7;
+}
+
+body[data-theme="light"] .wizard-panel {
+  background-color: rgba(243, 232, 255, 0.55);
+}
+
+body[data-theme="light"] .wizard-panel .float-input-group :is(input:focus, input:valid, input:not(:placeholder-shown)) ~ label {
+  background-color: #f5ecff;
+  color: #7e22ce;
+}
+
+body[data-theme="light"] .settings-slider {
+  background: linear-gradient(
+    90deg,
+    #0ea5e9 0%,
+    #0284c7 var(--slider-pct),
+    rgba(203, 213, 225, 0.9) var(--slider-pct),
+    rgba(203, 213, 225, 0.9) 100%
+  );
+  border-color: rgba(148, 163, 184, 0.55);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.15);
+}
+
+body[data-theme="light"] .theme-swatch.active {
+  border-color: #0f172a;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.55);
+}
+
+/* Aydınlık tema: Ses çalma switch'leri ile ders düzenle / sil butonları */
+body[data-theme="light"] .sound-play-label {
+  background: #ffffff;
+  border-color: rgba(148, 163, 184, 0.6);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+body[data-theme="light"] .sound-play-label:hover {
+  border-color: rgba(2, 132, 199, 0.65);
+}
+
+body[data-theme="light"] .sound-play-knob {
+  background: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+}
+
+body[data-theme="light"] .sound-play-glyph {
+  background: #0284c7;
+}
+
+body[data-theme="light"] .sound-play-label:hover .sound-play-knob {
+  background: #0284c7;
+  border-color: #0284c7;
+}
+
+body[data-theme="light"] .sound-play-label:hover .sound-play-glyph {
+  background: #ffffff;
+}
+
+body[data-theme="light"] .sound-play-input:checked + .sound-play-label {
+  border-color: rgba(244, 63, 94, 0.6);
+}
+
+body[data-theme="light"] .sound-play-input:checked + .sound-play-label .sound-play-knob {
+  background: #f43f5e;
+  border-color: #f43f5e;
+}
+
+body[data-theme="light"] .sound-play-input:checked + .sound-play-label .sound-play-glyph {
+  background: #ffffff;
+}
+
+body[data-theme="light"] .schedule-edit-pill,
+body[data-theme="light"] .schedule-delete-pill {
+  background-color: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+body[data-theme="light"] .schedule-edit-pill {
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+body[data-theme="light"] .schedule-delete-pill {
+  border-color: rgba(225, 29, 72, 0.4);
+}
+
+body[data-theme="light"] .schedule-edit-pill-icon path {
+  fill: #0284c7;
+}
+
+body[data-theme="light"] .schedule-delete-pill-icon path {
+  fill: #e11d48;
+}
+
+body[data-theme="light"] .schedule-edit-pill:hover {
+  background-color: #0284c7;
+  border-color: #0284c7;
+}
+
+body[data-theme="light"] .schedule-delete-pill:hover {
+  background-color: #e11d48;
+  border-color: #e11d48;
+}
+
+body[data-theme="light"] .schedule-edit-pill:hover .schedule-edit-pill-icon path,
+body[data-theme="light"] .schedule-delete-pill:hover .schedule-delete-pill-icon path {
+  fill: #ffffff;
+}
+
+/* =========================================================
+   2. ZÜMRÜT TEMA (EMERALD — Göz Yormayan Koyu Yeşil/Turkuaz)
+   ========================================================= */
+body[data-theme="emerald"] {
+  background-color: #07110e;
+}
+
+body[data-theme="emerald"] .glass-panel {
+  background: linear-gradient(135deg, #0e201b 0%, #07110e 100%);
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+body[data-theme="emerald"] .glass-panel::before {
+  background: radial-gradient(
+    ellipse 75% 65% at 15% 0%,
+    rgba(16, 185, 129, 0.18) 0%,
+    rgba(20, 184, 166, 0.05) 45%,
+    transparent 75%
+  );
+}
+
+body[data-theme="emerald"] #timer-display {
+  text-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+}
+
+body[data-theme="emerald"] #progress-bar.bar-cyan {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 55%, #2dd4bf 100%);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+body[data-theme="emerald"] #settings-panel,
+body[data-theme="emerald"] #schedule-drawer {
+  background-color: rgba(6, 20, 16, 0.92);
+  border-top-color: rgba(16, 185, 129, 0.25);
+}
+
+body[data-theme="emerald"] .settings-slider {
+  background: linear-gradient(
+    90deg,
+    #10b981 0%,
+    #34d399 var(--slider-pct),
+    rgba(20, 42, 35, 0.92) var(--slider-pct),
+    rgba(20, 42, 35, 0.92) 100%
+  );
+}
+
+body[data-theme="emerald"] .day-chip.active,
+body[data-theme="emerald"] .settings-item-btn.active-cyan,
+body[data-theme="emerald"] .chip-cyan {
+  background-color: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+
+body[data-theme="emerald"] .chip-cyan:hover {
+  background-color: rgba(16, 185, 129, 0.36);
+  border-color: rgba(110, 231, 183, 0.7);
+  color: #ffffff;
+}
+
+body[data-theme="emerald"] .slider-value {
+  color: #6ee7b7;
+}
+
+body[data-theme="emerald"] .settings-slider::-webkit-slider-thumb {
+  border-color: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.65), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* =========================================================
+   3. GECE MORU TEMA (MIDNIGHT — Sıcak İndigo & Mor)
+   ========================================================= */
+body[data-theme="midnight"] {
+  background-color: #0c0918;
+}
+
+body[data-theme="midnight"] .glass-panel {
+  background: linear-gradient(135deg, #1b1330 0%, #0c0918 100%);
+  border-color: rgba(168, 85, 247, 0.45);
+}
+
+body[data-theme="midnight"] .glass-panel::before {
+  background: radial-gradient(
+    ellipse 75% 65% at 15% 0%,
+    rgba(168, 85, 247, 0.2) 0%,
+    rgba(236, 72, 153, 0.06) 45%,
+    transparent 75%
+  );
+}
+
+body[data-theme="midnight"] #timer-display {
+  text-shadow: 0 0 12px rgba(192, 132, 252, 0.5);
+}
+
+body[data-theme="midnight"] #progress-bar.bar-cyan {
+  background: linear-gradient(90deg, #8b5cf6 0%, #c084fc 50%, #f472b6 100%);
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.6);
+}
+
+body[data-theme="midnight"] #settings-panel,
+body[data-theme="midnight"] #schedule-drawer {
+  background-color: rgba(16, 10, 30, 0.92);
+  border-top-color: rgba(168, 85, 247, 0.28);
+}
+
+body[data-theme="midnight"] .settings-slider {
+  background: linear-gradient(
+    90deg,
+    #8b5cf6 0%,
+    #c084fc var(--slider-pct),
+    rgba(35, 24, 58, 0.92) var(--slider-pct),
+    rgba(35, 24, 58, 0.92) 100%
+  );
+}
+
+body[data-theme="midnight"] .day-chip.active,
+body[data-theme="midnight"] .settings-item-btn.active-cyan,
+body[data-theme="midnight"] .chip-cyan {
+  background-color: rgba(168, 85, 247, 0.24);
+  border-color: rgba(192, 132, 252, 0.55);
+  color: #e9d5ff;
+}
+
+body[data-theme="midnight"] .chip-cyan:hover {
+  background-color: rgba(168, 85, 247, 0.38);
+  border-color: rgba(216, 180, 254, 0.75);
+  color: #ffffff;
+}
+
+body[data-theme="midnight"] .slider-value {
+  color: #d8b4fe;
+}
+
+body[data-theme="midnight"] .settings-slider::-webkit-slider-thumb {
+  border-color: #c084fc;
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.65), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
