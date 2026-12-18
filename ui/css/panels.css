@@ -686,6 +686,34 @@
   background: linear-gradient(135deg, #171128 35%, #a855f7 100%);
 }
 
+.theme-row {
+  justify-content: space-between;
+}
+
+.theme-group,
+.lang-group {
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--scale));
+}
+
+.lang-code {
+  font-size: calc(9.5px * var(--scale));
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+.lang-code:hover {
+  color: #cbd5e1;
+}
+
+.lang-code.active {
+  color: #67e8f9;
+}
+
 /* Profil Çubuğu ve Sihirbaz */
 .profile-bar {
   display: flex;

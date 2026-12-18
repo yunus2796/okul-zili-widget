@@ -5,7 +5,7 @@ import threading
 import time
 import webview
 
-from backend.config import APP_TITLE, get_resource_path
+from backend.config import APP_TITLE, BACKEND_I18N, get_resource_path
 
 
 class WindowManager:
@@ -13,6 +13,9 @@ class WindowManager:
         self._storage = storage
         self._on_exit = on_exit
         self._tray_icon = None
+        self._tray_item_toggle = None
+        self._tray_item_ring = None
+        self._tray_item_exit = None
         self._tray_hint_shown = False
         self._last_tray_text = ""
         self._normal_bounds = None
@@ -133,12 +136,15 @@ class WindowManager:
                     if args.Button == MouseButtons.Left:
                         toggle_visibility()
 
+                lang = self._storage.get_settings().get("language", "tr")
+                strings = BACKEND_I18N.get(lang, BACKEND_I18N["tr"])
+
                 menu = ContextMenuStrip()
-                item_toggle = ToolStripMenuItem("Göster / Gizle")
+                item_toggle = ToolStripMenuItem(strings["tray_toggle"])
                 item_toggle.Click += toggle_visibility
-                item_ring = ToolStripMenuItem("Zili Çal / Durdur")
+                item_ring = ToolStripMenuItem(strings["tray_ring"])
                 item_ring.Click += ring_bell
-                item_exit = ToolStripMenuItem("Çıkış")
+                item_exit = ToolStripMenuItem(strings["tray_exit"])
                 item_exit.Click += exit_app
 
                 menu.Items.Add(item_toggle)
@@ -148,6 +154,9 @@ class WindowManager:
 
                 tray.ContextMenuStrip = menu
                 tray.MouseClick += on_mouse_click
+                self._tray_item_toggle = item_toggle
+                self._tray_item_ring = item_ring
+                self._tray_item_exit = item_exit
                 self._tray_icon = tray
             except Exception as e:
                 print("Sistem tepsisi oluşturulamadı:", e)
@@ -187,9 +196,29 @@ class WindowManager:
 
         self._run_on_ui_thread(_set)
 
+    def apply_tray_language(self, lang):
+        """Sistem tepsisi menü etiketlerini seçili dile günceller."""
+        strings = BACKEND_I18N.get(lang, BACKEND_I18N["tr"])
+        self._last_tray_text = ""
+
+        def _update():
+            try:
+                if self._tray_item_toggle is not None:
+                    self._tray_item_toggle.Text = strings["tray_toggle"]
+                if self._tray_item_ring is not None:
+                    self._tray_item_ring.Text = strings["tray_ring"]
+                if self._tray_item_exit is not None:
+                    self._tray_item_exit.Text = strings["tray_exit"]
+            except Exception as ex:
+                print("Tepsi dili güncellenemedi:", ex)
+
+        self._run_on_ui_thread(_update)
+
     def minimize_app(self):
         """Sistem tepsisine küçültür (arka planda zil çalmaya devam eder)."""
         if self._tray_icon is not None:
+            lang = self._storage.get_settings().get("language", "tr")
+            strings = BACKEND_I18N.get(lang, BACKEND_I18N["tr"])
             def _hide():
                 instance = self._get_winforms_instance()
                 if instance is not None:
@@ -198,7 +227,7 @@ class WindowManager:
                         self._tray_hint_shown = True
                         try:
                             self._tray_icon.BalloonTipTitle = APP_TITLE
-                            self._tray_icon.BalloonTipText = "Arka planda çalışıyor. Açmak için tepsi simgesine tıklayın."
+                            self._tray_icon.BalloonTipText = strings["tray_balloon"]
                             self._tray_icon.ShowBalloonTip(2500)
                         except Exception:
                             pass

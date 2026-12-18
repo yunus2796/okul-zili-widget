@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 APP_TITLE = "Okul Zili Widget"
 APP_MUTEX_NAME = "OkulZiliWidget_SingleInstance_Mutex"
 BASE_WIDTH = 410
@@ -29,6 +29,35 @@ DEFAULT_SOUND_FILES = {
 }
 
 VALID_THEMES = ("neon", "light", "emerald", "midnight")
+VALID_LANGUAGES = ("tr", "en")
+BACKEND_I18N = {
+    "tr": {
+        "app_short": "Okul Zili",
+        "tray_toggle": "Göster / Gizle",
+        "tray_ring": "Zili Çal / Durdur",
+        "tray_exit": "Çıkış",
+        "tray_balloon": "Arka planda çalışıyor. Açmak için tepsi simgesine tıklayın.",
+        "tray_empty": "Program boş",
+        "tray_off_today": "Bugün zil kapalı",
+        "tray_idle": "Beklemede",
+        "tray_min_unit": "dk",
+        "audio_files": "Ses Dosyaları (*.mp3;*.wav;*.ogg;*.m4a)",
+        "all_files": "Tüm Dosyalar (*.*)",
+    },
+    "en": {
+        "app_short": "School Bell",
+        "tray_toggle": "Show / Hide",
+        "tray_ring": "Ring / Stop Bell",
+        "tray_exit": "Exit",
+        "tray_balloon": "Running in the background. Click the tray icon to reopen.",
+        "tray_empty": "Schedule empty",
+        "tray_off_today": "Bell off today",
+        "tray_idle": "Idle",
+        "tray_min_unit": "min",
+        "audio_files": "Audio Files (*.mp3;*.wav;*.ogg;*.m4a)",
+        "all_files": "All Files (*.*)",
+    },
+}
 DEFAULT_SETTINGS = {
     "x": 1050,
     "y": 300,
@@ -38,6 +67,7 @@ DEFAULT_SETTINGS = {
     "opacity": 1.0,
     "volume": 1.0,
     "theme": "neon",
+    "language": "tr",
     "active_days": [1, 2, 3, 4, 5, 6, 7],
     "event_minute_chime": True,
     "lesson_bell_path": "",

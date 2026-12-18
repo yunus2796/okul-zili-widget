@@ -85,6 +85,8 @@ const opacityValue = document.getElementById('opacity-value');
 const volumeSlider = document.getElementById('volume-slider');
 const volumeValue = document.getElementById('volume-value');
 const themeSwatches = document.querySelectorAll('.theme-swatch');
+const langToggleInput = document.getElementById('lang-toggle-input');
+const langCodeLabels = document.querySelectorAll('.lang-code');
 const dayChips = document.querySelectorAll('.day-chip');
 const soundPreviewInputs = document.querySelectorAll('.sound-play-input');
 const soundChooseButtons = document.querySelectorAll('.sound-choose-btn');
@@ -165,12 +167,12 @@ function applyMuteUI() {
   soundOn.classList.toggle('hidden', isMuted);
   soundOff.classList.toggle('hidden', !isMuted);
   soundBtn.classList.toggle('active-rose', isMuted);
-  soundBtnLabel.textContent = isMuted ? "Ses: Kapalı" : "Ses: Açık";
+  soundBtnLabel.textContent = isMuted ? t('soundOff') : t('soundOn');
 }
 
 function applyPinUI() {
   pinBtn.classList.toggle('active-cyan', isOnTop);
-  pinBtn.title = isOnTop ? "Her Zaman Üstte: Açık (T)" : "Her Zaman Üstte: Kapalı (T)";
+  pinBtn.title = isOnTop ? t('tipPinOn') : t('tipPinOff');
 }
 
 function updateSliderFill(slider) {
@@ -229,13 +231,35 @@ function applyActiveDaysUI() {
 }
 
 function applyEventChimeUI() {
-  eventChimeBtn.textContent = isEventMinuteChimeEnabled ? 'Dk: Açık' : 'Dk: Kapalı';
+  eventChimeBtn.textContent = isEventMinuteChimeEnabled ? t('chimeOn') : t('chimeOff');
   eventChimeBtn.className = `event-chip ${isEventMinuteChimeEnabled ? 'chip-purple' : 'chip-slate'} font-mono-num`;
 }
 
 function applyBoardModeUI() {
   boardModeBtn.classList.toggle('active-cyan', isBoardMode);
-  boardModeBtn.title = isBoardMode ? "Normal Boyuta Dön (F)" : "Büyük Tahta Modu (F)";
+  boardModeBtn.title = isBoardMode ? t('tipBoardModeOn') : t('tipBoardModeOff');
+}
+
+function applyLanguageUI() {
+  const valid = Object.prototype.hasOwnProperty.call(I18N, currentLanguage) ? currentLanguage : 'tr';
+  currentLanguage = valid;
+  applyStaticTranslations();
+  if (langToggleInput) {
+    langToggleInput.checked = valid === 'en';
+  }
+  langCodeLabels.forEach((lbl) => {
+    lbl.classList.toggle('active', lbl.dataset.langLabel === valid);
+  });
+  applyMuteUI();
+  applyPinUI();
+  applyEventChimeUI();
+  applyBoardModeUI();
+  if (typeof syncEventButtonsLanguage === 'function') {
+    syncEventButtonsLanguage();
+  }
+  if (typeof updateSchedule === 'function') {
+    updateSchedule(true, true);
+  }
 }
 
 function isTodayActiveDay(date = new Date()) {

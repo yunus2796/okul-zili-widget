@@ -257,11 +257,11 @@
 }
 
 .schedule-edit-pill::before {
-  content: "Düzenle";
+  content: var(--label-edit, "Düzenle");
 }
 
 .schedule-delete-pill::before {
-  content: "Sil";
+  content: var(--label-delete, "Sil");
 }
 
 .schedule-edit-pill:hover {
@@ -350,4 +350,97 @@
 .settings-bars-btn:hover .settings-bar--2::before,
 .settings-bars-btn.active-cyan .settings-bar--2::before {
   transform: translateX(calc(-2.5px * var(--scale)));
+}
+
+/*
+ * From Uiverse.io by njesenberger - https://uiverse.io/njesenberger/friendly-otter-40
+ * MIT License, Copyright (c) njesenberger (Nicolas Jesenberger)
+ */
+.lang-goo-toggle {
+  --lang-active-color: #0891b2;
+  --lang-inactive-color: #334155;
+  position: relative;
+  aspect-ratio: 292 / 142;
+  height: calc(18px * var(--scale));
+  flex-shrink: 0;
+}
+
+.lang-goo-input {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.lang-goo-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+.lang-goo-bg {
+  fill: var(--lang-inactive-color);
+  transition: fill 0.4s;
+}
+
+.lang-goo-input:checked + .lang-goo-svg .lang-goo-bg {
+  fill: var(--lang-active-color);
+}
+
+.lang-goo-circle-center {
+  transform-origin: center;
+  transition: transform 0.6s;
+}
+
+.lang-goo-input:checked + .lang-goo-svg .lang-goo-circle-center {
+  transform: translateX(150px);
+}
+
+.lang-goo-circle {
+  transform-origin: center;
+  transition: transform 0.45s;
+  backface-visibility: hidden;
+}
+
+.lang-goo-circle.left {
+  transform: scale(1);
+}
+
+.lang-goo-input:checked + .lang-goo-svg .lang-goo-circle.left {
+  transform: scale(0);
+}
+
+.lang-goo-circle.right {
+  transform: scale(0);
+}
+
+.lang-goo-input:checked + .lang-goo-svg .lang-goo-circle.right {
+  transform: scale(1);
+}
+
+.lang-goo-icon {
+  transition: fill 0.4s;
+}
+
+.lang-goo-icon.on {
+  fill: var(--lang-inactive-color);
+}
+
+.lang-goo-input:checked + .lang-goo-svg .lang-goo-icon.on {
+  fill: #ffffff;
+}
+
+.lang-goo-icon.off {
+  fill: #cbd5e1;
+}
+
+.lang-goo-input:checked + .lang-goo-svg .lang-goo-icon.off {
+  fill: var(--lang-active-color);
 }

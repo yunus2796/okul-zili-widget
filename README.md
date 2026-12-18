@@ -17,7 +17,7 @@ Uygulamayı doğrudan **Microsoft Store** üzerinden ücretsiz ve güvenli şeki
 - **Otomatik Program Sihirbazı & Çoklu Profil:** Başlangıç saati, ders/teneffüs süresi ve öğle arasına göre tüm günü tek tıkla oluşturma; *Hafta İçi*, *Cuma*, *Sınav* gibi profiller arasında geçiş ve JSON dışa/içe aktarım.
 - **Aktif Günler:** Haftanın günlerine göre zil çalma/susturma (örn. hafta sonu otomatik sessiz).
 - **Ayrı Zil Sesleri & Kontroller:** **Ders**, **Teneffüs** ve **Sayaç** için ayrı varsayılan zil sesleri; her biri için animasyonlu oynat/durdur anahtarı, bilgisayardan özel ses (`.mp3`, `.wav`, `.ogg`, `.m4a`) seçme ve varsayılana dönme; `%0–%100` ses seviyesi ve sessiz modu.
-- **Çoklu Tema & Modern Arayüz:** **Koyu Neon**, **Aydınlık**, **Zümrüt** ve **Gece Moru** olmak üzere 4 farklı tema; moda duyarlı arka plan parıltısı, cam efektli ses/opaklık kaydırıcıları ve animasyonlu kontroller.
+- **Çoklu Tema & Çift Dil (TR / EN):** **Koyu Neon**, **Aydınlık**, **Zümrüt** ve **Gece Moru** olmak üzere 4 farklı tema; Ayarlar menüsünden tek tıkla **Türkçe / İngilizce** dil geçişi (arayüz, bildirimler ve sistem tepsisi dahil).
 - **Sistem Tepsisi & Tek Örnek Koruması:** Küçültüldüğünde görev çubuğundan gizlenip sağ alt saatin yanına iner, canlı durum ipucu gösterir, Python arka plan zamanlayıcısıyla gecikmesiz zil çalar ve aynı anda ikinci bir kopyanın açılmasını engeller.
 - **%100 Çevrimdışı Çalışma:** Harici CDN veya internet bağlantısı gerektirmez; tamamen yerel çalışır ve hiçbir veri toplamaz.
 
@@ -56,7 +56,7 @@ Okul Zil/
 ├── ui/                      # Ön yüz (HTML, CSS, JS)
 │   ├── index.html           # Arayüz yapısı
 │   ├── css/                 # base.css, panels.css, components.css, fullscreen.css, themes.css
-│   └── js/                  # state.js, audio.js, schedule.js, timer.js, main.js
+│   └── js/                  # i18n.js, state.js, audio.js, schedule.js, timer.js, main.js
 ├── assets/                  # İkon, varsayılan program ve varsayılan zil sesleri
 ├── OkulZiliWidget.spec      # PyInstaller derleme yapılandırması
 ├── build_msix.py            # Microsoft Store (MSIX) paketleme betiği

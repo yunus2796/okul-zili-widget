@@ -27,7 +27,7 @@
               <span id="status-ping" class="status-ping status-cyan"></span>
               <span id="status-dot" class="status-dot status-cyan"></span>
             </span>
-            <span id="session-title" class="font-mono-num theme-cyan">
+            <span id="session-title" class="font-mono-num theme-cyan" data-i18n="loading">
               YÜKLENİYOR...
             </span>
           </div>
@@ -36,14 +36,14 @@
           <div id="controls-row">
 
             <!-- Etkinlik Sayacı Butonu -->
-            <button id="toggle-event-btn" title="Etkinlik Sayacı Aç/Kapat (E)" class="ctrl-btn ctrl-btn--purple">
+            <button id="toggle-event-btn" title="Etkinlik Sayacı Aç/Kapat (E)" data-i18n-title="tipEventToggle" class="ctrl-btn ctrl-btn--purple">
               <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </button>
 
             <!-- Büyük Tahta (Sınav) Modu Butonu -->
-            <button id="board-mode-btn" title="Büyük Tahta Modu (F)" class="ctrl-btn ctrl-btn--cyan">
+            <button id="board-mode-btn" title="Büyük Tahta Modu (F)" data-i18n-title="tipBoardModeOff" class="ctrl-btn ctrl-btn--cyan">
               <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round"
                   d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
@@ -59,21 +59,21 @@
             </button>
 
             <!-- Ayarlar Menüsü Butonu -->
-            <button id="settings-btn" title="Ayarlar ve Araçlar" class="ctrl-btn ctrl-btn--cyan settings-bars-btn">
+            <button id="settings-btn" title="Ayarlar ve Araçlar" data-i18n-title="tipSettings" class="ctrl-btn ctrl-btn--cyan settings-bars-btn">
               <span class="settings-bar settings-bar--1"></span>
               <span class="settings-bar settings-bar--2"></span>
               <span class="settings-bar settings-bar--1"></span>
             </button>
 
             <!-- Sistem Tepsisine Küçült Butonu -->
-            <button id="minimize-btn" title="Sistem Tepsisine Küçült" class="ctrl-btn ctrl-btn--cyan">
+            <button id="minimize-btn" title="Sistem Tepsisine Küçült" data-i18n-title="tipMinimize" class="ctrl-btn ctrl-btn--cyan">
               <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
               </svg>
             </button>
 
             <!-- Kapat Butonu -->
-            <button id="close-btn" title="Uygulamayı Kapat" class="ctrl-btn ctrl-btn--rose">
+            <button id="close-btn" title="Uygulamayı Kapat" data-i18n-title="tipClose" class="ctrl-btn ctrl-btn--rose">
               <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -85,7 +85,7 @@
         <div class="mid-row">
           <div class="timer-group">
             <span id="timer-display" class="font-mono-num">--:--</span>
-            <span id="session-tag" class="font-mono-num tag-cyan">OTOMATİK</span>
+            <span id="session-tag" class="font-mono-num tag-cyan" data-i18n="tagAuto">OTOMATİK</span>
           </div>
 
           <div class="secondary-wrap">
@@ -106,29 +106,29 @@
           <button data-event-minutes="3" class="event-preset event-chip chip-purple font-mono-num">3dk</button>
           <button data-event-minutes="5" class="event-preset event-chip chip-purple font-mono-num">5dk</button>
           <button data-event-minutes="10" class="event-preset event-chip chip-purple font-mono-num">10dk</button>
-          <input id="custom-min-input" type="number" min="1" max="180" placeholder="dk"
-            title="Özel dakika yazıp Enter'a basın" class="event-chip font-mono-num" />
+          <input id="custom-min-input" type="number" min="1" max="180" placeholder="dk" data-i18n-placeholder="placeholderMin"
+            title="Özel dakika yazıp Enter'a basın" data-i18n-title="tipCustomMin" class="event-chip font-mono-num" />
         </div>
 
         <div class="bar-group">
-          <button id="event-chime-btn" title="Her dakika başında kısa bip sesi aç/kapat"
+          <button id="event-chime-btn" title="Her dakika başında kısa bip sesi aç/kapat" data-i18n-title="tipEventChime"
             class="event-chip chip-purple font-mono-num">Dk: Açık</button>
           <button id="event-start-btn" class="event-chip chip-emerald font-mono-num">Başlat</button>
-          <button id="event-reset-btn" class="event-chip chip-slate font-mono-num">Sıfırla</button>
+          <button id="event-reset-btn" class="event-chip chip-slate font-mono-num" data-i18n="btnReset">Sıfırla</button>
         </div>
       </div>
 
       <!-- AYARLAR VE ARAÇLAR MENÜSÜ -->
       <div id="settings-panel" class="hidden">
         <div class="settings-grid">
-          <button id="toggle-list-btn" title="Ders Saatlerini Göster/Gizle (L)" class="settings-item-btn font-mono-num">
+          <button id="toggle-list-btn" title="Ders Saatlerini Göster/Gizle (L)" data-i18n-title="tipScheduleBtn" class="settings-item-btn font-mono-num">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
             </svg>
-            <span>Ders Programı</span>
+            <span data-i18n="btnSchedule">Ders Programı</span>
           </button>
 
-          <button id="sound-btn" title="Zil Sesini Aç/Kapat (M)" class="settings-item-btn font-mono-num">
+          <button id="sound-btn" title="Zil Sesini Aç/Kapat (M)" data-i18n-title="tipSoundBtn" class="settings-item-btn font-mono-num">
             <svg id="sound-icon-on" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round"
                 d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -144,89 +144,112 @@
         </div>
 
         <div class="slider-row">
-          <span class="slider-label font-mono-num">Ses</span>
-          <input id="volume-slider" class="settings-slider" type="range" min="0" max="100" step="5" value="100" aria-label="Zil ses seviyesi">
+          <span class="slider-label font-mono-num" data-i18n="labelVolume">Ses</span>
+          <input id="volume-slider" class="settings-slider" type="range" min="0" max="100" step="5" value="100" aria-label="Zil ses seviyesi" data-i18n-aria="ariaVolume">
           <span id="volume-value" class="slider-value font-mono-num">%100</span>
         </div>
 
         <div class="slider-row">
-          <span class="slider-label font-mono-num">Opaklık</span>
-          <input id="opacity-slider" class="settings-slider" type="range" min="35" max="100" step="5" value="100" aria-label="Pencere opaklığı">
+          <span class="slider-label font-mono-num" data-i18n="labelOpacity">Opaklık</span>
+          <input id="opacity-slider" class="settings-slider" type="range" min="35" max="100" step="5" value="100" aria-label="Pencere opaklığı" data-i18n-aria="ariaOpacity">
           <span id="opacity-value" class="slider-value font-mono-num">%100</span>
         </div>
 
         <div class="days-row">
-          <span class="slider-label font-mono-num">Günler</span>
+          <span class="slider-label font-mono-num" data-i18n="labelDays">Günler</span>
           <div class="days-chips" id="active-days-chips">
-            <button data-day="1" class="day-chip active font-mono-num" title="Pazartesi">Pt</button>
-            <button data-day="2" class="day-chip active font-mono-num" title="Salı">Sa</button>
-            <button data-day="3" class="day-chip active font-mono-num" title="Çarşamba">Ça</button>
-            <button data-day="4" class="day-chip active font-mono-num" title="Perşembe">Pe</button>
-            <button data-day="5" class="day-chip active font-mono-num" title="Cuma">Cu</button>
-            <button data-day="6" class="day-chip active font-mono-num" title="Cumartesi">Ct</button>
-            <button data-day="7" class="day-chip active font-mono-num" title="Pazar">Pz</button>
+            <button data-day="1" class="day-chip active font-mono-num" title="Pazartesi" data-i18n="dayMonShort" data-i18n-title="dayMon">Pt</button>
+            <button data-day="2" class="day-chip active font-mono-num" title="Salı" data-i18n="dayTueShort" data-i18n-title="dayTue">Sa</button>
+            <button data-day="3" class="day-chip active font-mono-num" title="Çarşamba" data-i18n="dayWedShort" data-i18n-title="dayWed">Ça</button>
+            <button data-day="4" class="day-chip active font-mono-num" title="Perşembe" data-i18n="dayThuShort" data-i18n-title="dayThu">Pe</button>
+            <button data-day="5" class="day-chip active font-mono-num" title="Cuma" data-i18n="dayFriShort" data-i18n-title="dayFri">Cu</button>
+            <button data-day="6" class="day-chip active font-mono-num" title="Cumartesi" data-i18n="daySatShort" data-i18n-title="daySat">Ct</button>
+            <button data-day="7" class="day-chip active font-mono-num" title="Pazar" data-i18n="daySunShort" data-i18n-title="daySun">Pz</button>
           </div>
         </div>
 
         <div class="theme-row">
-          <span class="slider-label font-mono-num">Tema</span>
-          <div class="theme-swatches" id="theme-swatches">
-            <button data-theme="neon" class="theme-swatch swatch-neon active" title="Koyu Neon" aria-label="Koyu Neon teması"></button>
-            <button data-theme="light" class="theme-swatch swatch-light" title="Aydınlık (Akıllı Tahta)" aria-label="Aydınlık teması"></button>
-            <button data-theme="emerald" class="theme-swatch swatch-emerald" title="Zümrüt" aria-label="Zümrüt teması"></button>
-            <button data-theme="midnight" class="theme-swatch swatch-midnight" title="Gece Moru" aria-label="Gece Moru teması"></button>
+          <div class="theme-group">
+            <span class="slider-label font-mono-num" data-i18n="labelTheme">Tema</span>
+            <div class="theme-swatches" id="theme-swatches">
+              <button data-theme="neon" class="theme-swatch swatch-neon active" title="Koyu Neon" data-i18n-title="themeNeon" aria-label="Koyu Neon" data-i18n-aria="themeNeon"></button>
+              <button data-theme="light" class="theme-swatch swatch-light" title="Aydınlık (Akıllı Tahta)" data-i18n-title="themeLightTip" aria-label="Aydınlık" data-i18n-aria="themeLight"></button>
+              <button data-theme="emerald" class="theme-swatch swatch-emerald" title="Zümrüt" data-i18n-title="themeEmerald" aria-label="Zümrüt" data-i18n-aria="themeEmerald"></button>
+              <button data-theme="midnight" class="theme-swatch swatch-midnight" title="Gece Moru" data-i18n-title="themeMidnight" aria-label="Gece Moru" data-i18n-aria="themeMidnight"></button>
+            </div>
+          </div>
+          <div class="lang-group" id="lang-switcher">
+            <span class="lang-code active font-mono-num" data-lang-label="tr" title="Türkçe" data-i18n-title="langTrTip">TR</span>
+            <div class="lang-goo-toggle" title="TR / EN">
+              <input id="lang-toggle-input" type="checkbox" class="lang-goo-input" aria-label="Dil seçimi TR / EN" />
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 142" class="lang-goo-svg">
+                <path d="M71 142C31.7878 142 0 110.212 0 71C0 31.7878 31.7878 0 71 0C110.212 0 119 30 146 30C173 30 182 0 221 0C260 0 292 31.7878 292 71C292 110.212 260.212 142 221 142C181.788 142 173 112 146 112C119 112 110.212 142 71 142Z" class="lang-goo-bg"></path>
+                <rect rx="6" height="64" width="12" y="39" x="64" class="lang-goo-icon on"></rect>
+                <path d="M221 91C232.046 91 241 82.0457 241 71C241 59.9543 232.046 51 221 51C209.954 51 201 59.9543 201 71C201 82.0457 209.954 91 221 91ZM221 103C238.673 103 253 88.6731 253 71C253 53.3269 238.673 39 221 39C203.327 39 189 53.3269 189 71C189 88.6731 203.327 103 221 103Z" fill-rule="evenodd" class="lang-goo-icon off"></path>
+                <g filter="url('#lang-goo-filter')">
+                  <rect fill="#fff" rx="29" height="58" width="116" y="42" x="13" class="lang-goo-circle-center"></rect>
+                  <rect fill="#fff" rx="58" height="114" width="114" y="14" x="14" class="lang-goo-circle left"></rect>
+                  <rect fill="#fff" rx="58" height="114" width="114" y="14" x="164" class="lang-goo-circle right"></rect>
+                </g>
+                <filter id="lang-goo-filter">
+                  <feGaussianBlur stdDeviation="10" result="blur" in="SourceGraphic"></feGaussianBlur>
+                  <feColorMatrix result="goo" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" mode="matrix" in="blur"></feColorMatrix>
+                </filter>
+              </svg>
+            </div>
+            <span class="lang-code font-mono-num" data-lang-label="en" title="English" data-i18n-title="langEnTip">EN</span>
           </div>
         </div>
 
         <div class="sounds-section">
           <div class="bell-row" data-sound-slot="lesson">
             <div class="bell-info">
-              <span class="bell-label font-mono-num">Ders:</span>
+              <span class="bell-label font-mono-num" data-i18n="bellLesson">Ders:</span>
               <span id="sound-name-lesson" class="bell-filename font-mono-num" title="custom_lesson_bell.mp3">custom_lesson_bell.mp3</span>
             </div>
             <div class="bar-group">
-              <div class="sound-play-toggle" title="Ders zilini dinle / durdur">
-                <input class="sound-play-input" id="sound-play-lesson" data-preview-slot="lesson" type="checkbox" aria-label="Ders zilini dinle veya durdur" />
+              <div class="sound-play-toggle" title="Ders zilini dinle / durdur" data-i18n-title="tipPlayLesson">
+                <input class="sound-play-input" id="sound-play-lesson" data-preview-slot="lesson" type="checkbox" aria-label="Ders zilini dinle / durdur" data-i18n-aria="tipPlayLesson" />
                 <label class="sound-play-label" for="sound-play-lesson">
                   <span class="sound-play-knob"><span class="sound-play-glyph"></span></span>
                 </label>
               </div>
-              <button data-choose-slot="lesson" title="Ders zili seç (.mp3, .wav, .ogg, .m4a)" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
-              <button data-reset-slot="lesson" title="Varsayılan ders ziline dön" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
+              <button data-choose-slot="lesson" title="Ders zili seç (.mp3, .wav, .ogg, .m4a)" data-i18n-title="tipChooseLesson" data-i18n="btnChoose" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
+              <button data-reset-slot="lesson" title="Varsayılan ders ziline dön" data-i18n-title="tipResetLesson" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
             </div>
           </div>
 
           <div class="bell-row" data-sound-slot="break">
             <div class="bell-info">
-              <span class="bell-label font-mono-num">Teneffüs:</span>
+              <span class="bell-label font-mono-num" data-i18n="bellBreak">Teneffüs:</span>
               <span id="sound-name-break" class="bell-filename font-mono-num" title="custom_break_bell.mp3">custom_break_bell.mp3</span>
             </div>
             <div class="bar-group">
-              <div class="sound-play-toggle" title="Teneffüs zilini dinle / durdur">
-                <input class="sound-play-input" id="sound-play-break" data-preview-slot="break" type="checkbox" aria-label="Teneffüs zilini dinle veya durdur" />
+              <div class="sound-play-toggle" title="Teneffüs zilini dinle / durdur" data-i18n-title="tipPlayBreak">
+                <input class="sound-play-input" id="sound-play-break" data-preview-slot="break" type="checkbox" aria-label="Teneffüs zilini dinle / durdur" data-i18n-aria="tipPlayBreak" />
                 <label class="sound-play-label" for="sound-play-break">
                   <span class="sound-play-knob"><span class="sound-play-glyph"></span></span>
                 </label>
               </div>
-              <button data-choose-slot="break" title="Teneffüs zili seç (.mp3, .wav, .ogg, .m4a)" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
-              <button data-reset-slot="break" title="Varsayılan teneffüs ziline dön" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
+              <button data-choose-slot="break" title="Teneffüs zili seç (.mp3, .wav, .ogg, .m4a)" data-i18n-title="tipChooseBreak" data-i18n="btnChoose" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
+              <button data-reset-slot="break" title="Varsayılan teneffüs ziline dön" data-i18n-title="tipResetBreak" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
             </div>
           </div>
 
           <div class="bell-row" data-sound-slot="timer">
             <div class="bell-info">
-              <span class="bell-label font-mono-num">Sayaç:</span>
+              <span class="bell-label font-mono-num" data-i18n="bellTimer">Sayaç:</span>
               <span id="sound-name-timer" class="bell-filename font-mono-num" title="custom_timer_bell.mp3">custom_timer_bell.mp3</span>
             </div>
             <div class="bar-group">
-              <div class="sound-play-toggle" title="Sayaç zilini dinle / durdur">
-                <input class="sound-play-input" id="sound-play-timer" data-preview-slot="timer" type="checkbox" aria-label="Sayaç zilini dinle veya durdur" />
+              <div class="sound-play-toggle" title="Sayaç zilini dinle / durdur" data-i18n-title="tipPlayTimer">
+                <input class="sound-play-input" id="sound-play-timer" data-preview-slot="timer" type="checkbox" aria-label="Sayaç zilini dinle / durdur" data-i18n-aria="tipPlayTimer" />
                 <label class="sound-play-label" for="sound-play-timer">
                   <span class="sound-play-knob"><span class="sound-play-glyph"></span></span>
                 </label>
               </div>
-              <button data-choose-slot="timer" title="Sayaç zili seç (.mp3, .wav, .ogg, .m4a)" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
-              <button data-reset-slot="timer" title="Varsayılan sayaç ziline dön" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
+              <button data-choose-slot="timer" title="Sayaç zili seç (.mp3, .wav, .ogg, .m4a)" data-i18n-title="tipChooseTimer" data-i18n="btnChoose" class="event-chip chip-cyan sound-choose-btn font-mono-num">Seç</button>
+              <button data-reset-slot="timer" title="Varsayılan sayaç ziline dön" data-i18n-title="tipResetTimer" class="event-chip chip-slate sound-reset-btn font-mono-num hidden">×</button>
             </div>
           </div>
         </div>
@@ -235,7 +258,7 @@
       <!-- UYGULAMA İÇİ BİLDİRİM (TOAST) -->
       <div id="toast-banner" class="hidden toast-info" role="status" aria-live="polite">
         <span id="toast-message" class="font-mono-num"></span>
-        <button id="toast-close-btn" title="Kapat" aria-label="Bildirimi kapat">×</button>
+        <button id="toast-close-btn" title="Kapat" data-i18n-title="tipToastClose" aria-label="Bildirimi kapat" data-i18n-aria="ariaToastClose">×</button>
       </div>
 
       <!-- ALT AÇILIR DERS PROGRAMI LİSTESİ -->
@@ -243,13 +266,13 @@
         <!-- Profil ve JSON Dışa/İçe Aktarım Çubuğu -->
         <div class="profile-bar">
           <div class="profile-select-wrap">
-            <select id="profile-select" class="schedule-edit-select profile-select font-mono-num" aria-label="Aktif profil"></select>
-            <button id="new-profile-btn" class="event-chip chip-cyan font-mono-num" title="Yeni profil oluştur">+ Profil</button>
-            <button id="delete-profile-btn" class="event-chip chip-slate font-mono-num hidden" title="Aktif profili sil">Sil</button>
+            <select id="profile-select" class="schedule-edit-select profile-select font-mono-num" aria-label="Aktif profil" data-i18n-aria="ariaProfileSelect"></select>
+            <button id="new-profile-btn" class="event-chip chip-cyan font-mono-num" title="Yeni profil oluştur" data-i18n-title="tipNewProfile" data-i18n="btnNewProfile">+ Profil</button>
+            <button id="delete-profile-btn" class="event-chip chip-slate font-mono-num hidden" title="Aktif profili sil" data-i18n-title="tipDeleteProfile" data-i18n="btnDelete">Sil</button>
           </div>
           <div class="bar-group">
-            <button id="import-schedule-btn" class="event-chip chip-slate font-mono-num" title="JSON dosyasından program içe aktar">İçe</button>
-            <button id="export-schedule-btn" class="event-chip chip-slate font-mono-num" title="Aktif programı JSON olarak dışa aktar">Dışa</button>
+            <button id="import-schedule-btn" class="event-chip chip-slate font-mono-num" title="JSON dosyasından program içe aktar" data-i18n-title="tipImport" data-i18n="btnImport">İçe</button>
+            <button id="export-schedule-btn" class="event-chip chip-slate font-mono-num" title="Aktif programı JSON olarak dışa aktar" data-i18n-title="tipExport" data-i18n="btnExport">Dışa</button>
           </div>
         </div>
 
@@ -257,17 +280,17 @@
         <div id="new-profile-row" class="new-profile-row hidden">
           <div class="float-input-group">
             <input id="new-profile-input" class="font-mono-num" type="text" maxlength="32" required autocomplete="off" placeholder=" " />
-            <label for="new-profile-input" class="font-mono-num">Profil adı (örn: Cuma, Sınav)</label>
+            <label for="new-profile-input" class="font-mono-num" data-i18n="labelNewProfile">Profil adı (örn: Cuma, Sınav)</label>
           </div>
-          <button id="save-profile-btn" class="event-chip chip-emerald font-mono-num">Ekle</button>
-          <button id="cancel-profile-btn" class="event-chip chip-slate font-mono-num">İptal</button>
+          <button id="save-profile-btn" class="event-chip chip-emerald font-mono-num" data-i18n="btnAdd">Ekle</button>
+          <button id="cancel-profile-btn" class="event-chip chip-slate font-mono-num" data-i18n="btnCancel">İptal</button>
         </div>
 
         <div class="drawer-header">
-          <div class="drawer-title font-mono-num">Ders / Etkinlik</div>
+          <div class="drawer-title font-mono-num" data-i18n="drawerTitle">Ders / Etkinlik</div>
           <div class="bar-group">
-            <button id="toggle-wizard-btn" type="button" class="wizard-glow-btn font-mono-num" title="Otomatik program oluşturma sihirbazı">Sihirbaz</button>
-            <button id="add-schedule-btn" class="schedule-action-btn action-add" title="Yeni saat ekle">+</button>
+            <button id="toggle-wizard-btn" type="button" class="wizard-glow-btn font-mono-num" title="Otomatik program oluşturma sihirbazı" data-i18n-title="tipWizard" data-i18n="btnWizard">Sihirbaz</button>
+            <button id="add-schedule-btn" class="schedule-action-btn action-add" title="Yeni saat ekle" data-i18n-title="tipAddSlot">+</button>
           </div>
         </div>
 
@@ -276,32 +299,32 @@
           <div class="wizard-grid font-mono-num">
             <div class="float-input-group">
               <input id="wiz-start" type="time" value="08:30" required autocomplete="off" placeholder=" " />
-              <label for="wiz-start">İlk Ders</label>
+              <label for="wiz-start" data-i18n="wizStart">İlk Ders</label>
             </div>
             <div class="float-input-group">
               <input id="wiz-count" type="number" min="1" max="16" value="8" required autocomplete="off" placeholder=" " />
-              <label for="wiz-count">Ders Sayısı</label>
+              <label for="wiz-count" data-i18n="wizCount">Ders Sayısı</label>
             </div>
             <div class="float-input-group">
               <input id="wiz-lesson" type="number" min="5" max="180" value="40" required autocomplete="off" placeholder=" " />
-              <label for="wiz-lesson">Ders (dk)</label>
+              <label for="wiz-lesson" data-i18n="wizLesson">Ders (dk)</label>
             </div>
             <div class="float-input-group">
               <input id="wiz-break" type="number" min="1" max="60" value="10" required autocomplete="off" placeholder=" " />
-              <label for="wiz-break">Teneffüs (dk)</label>
+              <label for="wiz-break" data-i18n="wizBreak">Teneffüs (dk)</label>
             </div>
             <div class="float-input-group">
-              <input id="wiz-lunch-after" type="number" min="0" max="15" value="4" title="0 = öğle arası yok" required autocomplete="off" placeholder=" " />
-              <label for="wiz-lunch-after">Öğle (ders sonra)</label>
+              <input id="wiz-lunch-after" type="number" min="0" max="15" value="4" title="0 = öğle arası yok" data-i18n-title="wizLunchAfterTip" required autocomplete="off" placeholder=" " />
+              <label for="wiz-lunch-after" data-i18n="wizLunchAfter">Öğle (ders sonra)</label>
             </div>
             <div class="float-input-group">
               <input id="wiz-lunch-min" type="number" min="10" max="180" value="60" required autocomplete="off" placeholder=" " />
-              <label for="wiz-lunch-min">Öğle (dk)</label>
+              <label for="wiz-lunch-min" data-i18n="wizLunchMin">Öğle (dk)</label>
             </div>
           </div>
           <div class="wizard-actions">
-            <button id="wizard-apply-btn" class="event-chip chip-emerald font-mono-num">Programı Oluştur</button>
-            <button id="wizard-cancel-btn" class="event-chip chip-slate font-mono-num">İptal</button>
+            <button id="wizard-apply-btn" class="event-chip chip-emerald font-mono-num" data-i18n="btnWizApply">Programı Oluştur</button>
+            <button id="wizard-cancel-btn" class="event-chip chip-slate font-mono-num" data-i18n="btnCancel">İptal</button>
           </div>
         </div>
 
@@ -309,7 +332,7 @@
       </div>
 
       <!-- SAĞ ALT KÖŞE BOYUTLANDIRMA TUTAMACI -->
-      <div id="resize-handle" title="Boyutlandırmak için sürükleyin">
+      <div id="resize-handle" title="Boyutlandırmak için sürükleyin" data-i18n-title="tipResize">
         <svg viewBox="0 0 12 12" fill="none">
           <path d="M10 2L2 10M10 6L6 10M10 10L10 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
@@ -318,6 +341,7 @@
     </div>
   </div>
 
+  <script src="js/i18n.js"></script>
   <script src="js/state.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/schedule.js"></script>

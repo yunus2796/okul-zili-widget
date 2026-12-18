@@ -9,6 +9,7 @@ import webview
 
 from backend.config import (
     AUDIO_MIME_MAP,
+    BACKEND_I18N,
     DEFAULT_SOUND_FILES,
     MAX_BELL_FILE_BYTES,
     SOUND_SLOTS,
@@ -83,13 +84,15 @@ class AudioManager:
             return {"success": False, "error": "Pencere hazır değil"}
 
         dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", webview.OPEN_DIALOG)
+        lang = self._storage.get_settings().get("language", "tr")
+        strings = BACKEND_I18N.get(lang, BACKEND_I18N["tr"])
         try:
             selection = webview.windows[0].create_file_dialog(
                 dialog_type,
                 allow_multiple=False,
                 file_types=(
-                    "Ses Dosyaları (*.mp3;*.wav;*.ogg;*.m4a)",
-                    "Tüm Dosyalar (*.*)",
+                    strings["audio_files"],
+                    strings["all_files"],
                 ),
             )
         except Exception as e:

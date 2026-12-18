@@ -125,7 +125,7 @@ function playBellSound(slot = 'lesson') {
 
 function toggleManualBellSound(slot = 'lesson') {
   if (isMuted) {
-    showToast("Zil sesi kapalı. Önce sesi açın.", 'info', 2200);
+    showToast(t('toastMutedFirst'), 'info', 2200);
     return;
   }
   const targetSlot = soundPlayers[slot] ? slot : 'lesson';
@@ -160,11 +160,11 @@ pinBtn.addEventListener('click', async (e) => {
     if (res && !res.success) {
       isOnTop = !isOnTop;
       applyPinUI();
-      showToast(`Ayarlanamadı: ${res.error}`, 'error', 2600);
+      showToast(t('toastPinFailed', { err: res.error }), 'error', 2600);
       return;
     }
   }
-  showToast(isOnTop ? "Her zaman üstte: Açık" : "Her zaman üstte: Kapalı", 'info', 1800);
+  showToast(isOnTop ? t('toastPinOn') : t('toastPinOff'), 'info', 1800);
 });
 
 opacitySlider.addEventListener('input', (e) => {
@@ -211,7 +211,7 @@ soundPreviewInputs.forEach((input) => {
     const slot = input.dataset.previewSlot;
     if (isMuted) {
       input.checked = false;
-      showToast("Zil sesi kapalı. Önce sesi açın.", 'info', 2200);
+      showToast(t('toastMutedFirst'), 'info', 2200);
       return;
     }
     if (input.checked) {
@@ -231,16 +231,16 @@ soundChooseButtons.forEach((btn) => {
       const res = await window.pywebview.api.choose_sound_file(slot);
       if (!res || res.cancelled) return;
       if (!res.success) {
-        showToast(`${SOUND_LABELS[slot]} seçilemedi: ${res.error}`, 'error', 3500);
+        showToast(t('toastSoundChooseFail', { slot: getSoundLabel(slot), err: res.error }), 'error', 3500);
         return;
       }
       stopBellSound();
       soundPlayers[slot].src = res.data;
       applySoundInfoUI(slot, res.filename, Boolean(res.is_custom));
-      showToast(`${SOUND_LABELS[slot]} değişti: ${res.filename}`, 'success', 2500);
+      showToast(t('toastSoundChanged', { slot: getSoundLabel(slot), file: res.filename }), 'success', 2500);
       requestAnimationFrame(() => applyScale(currentWidth));
     } catch (err) {
-      showToast(`Ses seçilemedi: ${err}`, 'error', 3500);
+      showToast(t('toastSoundChooseErr', { err }), 'error', 3500);
     }
   });
 });
@@ -253,16 +253,16 @@ soundResetButtons.forEach((btn) => {
     try {
       const res = await window.pywebview.api.reset_sound_file(slot);
       if (!res || !res.success) {
-        showToast(`Varsayılan ses yüklenemedi`, 'error', 3000);
+        showToast(t('toastSoundResetFail'), 'error', 3000);
         return;
       }
       stopBellSound();
       soundPlayers[slot].src = res.data;
       applySoundInfoUI(slot, res.filename, Boolean(res.is_custom));
-      showToast(`${SOUND_LABELS[slot]} varsayılana döndü.`, 'info', 2200);
+      showToast(t('toastSoundResetOk', { slot: getSoundLabel(slot) }), 'info', 2200);
       requestAnimationFrame(() => applyScale(currentWidth));
     } catch (err) {
-      showToast(`Sıfırlanamadı: ${err}`, 'error', 3000);
+      showToast(t('toastSoundResetErr', { err }), 'error', 3000);
     }
   });
 });

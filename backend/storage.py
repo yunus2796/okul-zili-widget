@@ -11,6 +11,7 @@ from backend.config import (
     BASE_WIDTH,
     DEFAULT_SETTINGS,
     DEFAULT_SOUND_FILES,
+    VALID_LANGUAGES,
     VALID_THEMES,
     atomic_write_json,
     get_project_root,
@@ -28,6 +29,7 @@ ALLOWED_SETTING_KEYS = (
     "opacity",
     "volume",
     "theme",
+    "language",
     "active_days",
     "event_minute_chime",
     "lesson_bell_path",
@@ -157,6 +159,10 @@ class StorageManager:
         if theme not in VALID_THEMES:
             theme = "neon"
 
+        language = str(settings.get("language", DEFAULT_SETTINGS["language"]) or "tr").strip().lower()
+        if language not in VALID_LANGUAGES:
+            language = "tr"
+
         return {
             "x": x,
             "y": y,
@@ -166,6 +172,7 @@ class StorageManager:
             "opacity": opacity,
             "volume": volume,
             "theme": theme,
+            "language": language,
             "active_days": active_days,
             "event_minute_chime": bool(settings.get("event_minute_chime", True)),
             "lesson_bell_path": lesson_bell_path,

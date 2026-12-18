@@ -6,7 +6,7 @@ import threading
 import webview
 
 from backend.audio import AudioManager
-from backend.config import APP_TITLE, APP_VERSION, compute_slot_info, compute_slot_key
+from backend.config import APP_TITLE, APP_VERSION, BACKEND_I18N, compute_slot_info, compute_slot_key
 from backend.storage import StorageManager
 from backend.window_manager import WindowManager
 
@@ -40,7 +40,11 @@ class WidgetAPI:
         return self.storage.get_settings()
 
     def save_settings(self, updates):
-        return self.storage.save_settings(updates)
+        res = self.storage.save_settings(updates)
+        if isinstance(updates, dict) and "language" in updates and res.get("success"):
+            lang = res.get("settings", {}).get("language", "tr")
+            self.window.apply_tray_language(lang)
+        return res
 
     # --- Profiller & Ders Programı ---
     def get_profiles(self):
@@ -145,26 +149,29 @@ class WidgetAPI:
 
             now = datetime.now()
             settings = self.storage.get_settings()
+            lang = settings.get("language", "tr")
+            strings = BACKEND_I18N.get(lang, BACKEND_I18N["tr"])
+            app_short = strings["app_short"]
             active_days = settings.get("active_days", [1, 2, 3, 4, 5, 6, 7])
             is_today_active = now.isoweekday() in active_days
 
             if not schedule_snapshot:
-                self.window.update_tray_tooltip(f"{APP_TITLE} — Program boş")
+                self.window.update_tray_tooltip(f"{app_short} — {strings['tray_empty']}")
                 continue
 
             curr_key, curr_type, slot_name, remaining_sec = compute_slot_info(schedule_snapshot, now)
 
             if not is_today_active:
-                self.window.update_tray_tooltip("Okul Zili — Bugün zil kapalı")
+                self.window.update_tray_tooltip(f"{app_short} — {strings['tray_off_today']}")
                 with self._schedule_lock:
                     self._watcher_last_slot_key = curr_key
                 continue
 
             if slot_name:
                 mins_left = max(1, (remaining_sec + 59) // 60)
-                self.window.update_tray_tooltip(f"Okul Zili — {slot_name} ({mins_left} dk)")
+                self.window.update_tray_tooltip(f"{app_short} — {slot_name} ({mins_left} {strings['tray_min_unit']})")
             else:
-                self.window.update_tray_tooltip("Okul Zili — Beklemede")
+                self.window.update_tray_tooltip(f"{app_short} — {strings['tray_idle']}")
 
             with self._schedule_lock:
                 prev_key = self._watcher_last_slot_key

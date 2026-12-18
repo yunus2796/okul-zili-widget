@@ -40,15 +40,15 @@ function findNextSlot(currentSeconds) {
 
 function formatCountdownShort(diffSeconds) {
   if (diffSeconds < 60) {
-    return `${diffSeconds} sn kaldı`;
+    return t('countdownSec', { s: diffSeconds });
   }
   const totalMins = Math.ceil(diffSeconds / 60);
   if (totalMins < 60) {
-    return `${totalMins} dk kaldı`;
+    return t('countdownMin', { m: totalMins });
   }
   const hours = Math.floor(totalMins / 60);
   const mins = totalMins % 60;
-  return mins > 0 ? `${hours}s ${mins}dk kaldı` : `${hours} saat kaldı`;
+  return mins > 0 ? t('countdownHourMin', { h: hours, m: mins }) : t('countdownHour', { h: hours });
 }
 
 function beginEventTitleEdit() {
@@ -59,7 +59,7 @@ function beginEventTitleEdit() {
   input.type = 'text';
   input.maxLength = 28;
   input.className = 'event-title-input font-mono-num';
-  input.placeholder = 'Etkinlik adı...';
+  input.placeholder = t('eventTitlePlaceholder');
   input.value = customEventTitle;
 
   sessionTitle.innerHTML = '';
@@ -112,16 +112,30 @@ window.setEventPreset = function (minutes) {
   lastEventMinute = null;
   eventTotalSeconds = minutes * 60;
   eventRemainingSeconds = eventTotalSeconds;
-  setEventStartButtonState("Başlat", "chip-emerald");
+  setEventStartButtonState(t('btnStart'), "chip-emerald");
   updateEventPresetLabels();
   updateSchedule();
 };
 
 function updateEventPresetLabels() {
+  const unit = t('unitMinShort');
   eventPresetButtons.forEach((button) => {
     const minutes = button.dataset.eventMinutes;
-    button.textContent = `${eventHasStarted ? '+' : ''}${minutes}dk`;
+    button.textContent = `${eventHasStarted ? '+' : ''}${minutes}${unit}`;
   });
+}
+
+function syncEventButtonsLanguage() {
+  updateEventPresetLabels();
+  if (eventFinished) {
+    setEventStartButtonState(t('btnRestart'), "chip-emerald");
+  } else if (isEventRunning) {
+    setEventStartButtonState(t('btnPause'), "chip-amber");
+  } else if (eventHasStarted) {
+    setEventStartButtonState(t('btnResume'), "chip-emerald");
+  } else {
+    setEventStartButtonState(t('btnStart'), "chip-emerald");
+  }
 }
 
 function addEventMinutes(minutes) {
@@ -142,7 +156,7 @@ function addEventMinutes(minutes) {
     isEventRunning = true;
     eventEndTime = Date.now() + eventRemainingSeconds * 1000;
     lastEventMinute = Math.ceil(eventRemainingSeconds / 60);
-    setEventStartButtonState("Duraklat", "chip-amber");
+    setEventStartButtonState(t('btnPause'), "chip-amber");
   }
 
   updateSchedule();
@@ -207,13 +221,13 @@ eventStartBtn.addEventListener('click', (e) => {
     resumeEventAudioContext();
     if (shouldChimeAtStart) playEventMinuteChime();
     eventEndTime = Date.now() + (eventRemainingSeconds * 1000);
-    setEventStartButtonState("Duraklat", "chip-amber");
+    setEventStartButtonState(t('btnPause'), "chip-amber");
   } else {
     if (eventEndTime) {
       eventRemainingSeconds = Math.max(0, Math.ceil((eventEndTime - Date.now()) / 1000));
     }
     eventEndTime = null;
-    setEventStartButtonState("Devam", "chip-emerald");
+    setEventStartButtonState(t('btnResume'), "chip-emerald");
   }
   updateEventPresetLabels();
   updateSchedule();
@@ -227,7 +241,7 @@ eventResetBtn.addEventListener('click', (e) => {
   eventEndTime = null;
   lastEventMinute = null;
   eventRemainingSeconds = eventTotalSeconds;
-  setEventStartButtonState("Başlat", "chip-emerald");
+  setEventStartButtonState(t('btnStart'), "chip-emerald");
   updateEventPresetLabels();
   updateSchedule();
 });
@@ -300,7 +314,7 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
       isEventRunning = false;
       eventEndTime = null;
       eventFinished = true;
-      setEventStartButtonState("Tekrar", "chip-emerald");
+      setEventStartButtonState(t('btnRestart'), "chip-emerald");
       playEventAlarm();
     }
   }
@@ -321,12 +335,14 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
       mainPanel.classList.add('critical-mode');
       timerDisplay.classList.add('timer-critical');
       if (!isEditingEventTitle) {
-        const doneLabel = customEventTitle ? `${escapeHtml(customEventTitle)} — SÜRE DOLDU` : 'ETKİNLİK SÜRESİ DOLDU';
+        const doneLabel = customEventTitle
+          ? t('eventTimeUpCustom', { name: escapeHtml(customEventTitle) })
+          : t('eventTimeUp');
         sessionTitle.innerHTML = doneLabel;
         sessionTitle.className = 'font-mono-num theme-rose';
         sessionTitle.title = '';
       }
-      sessionTag.textContent = 'BİTTİ';
+      sessionTag.textContent = t('tagDone');
       sessionTag.className = 'font-mono-num tag-rose';
       statusPing.className = 'status-ping status-rose';
       statusDot.className = 'status-dot status-rose';
@@ -337,12 +353,12 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
       const isEventWarning = isEventRunning && !isEventCritical && eventRemainingSeconds <= 60;
 
       if (!isEditingEventTitle) {
-        const displayEventName = escapeHtml(customEventTitle || 'ETKİNLİK SAYACI');
-        sessionTitle.innerHTML = `${displayEventName} <span class="title-meta">• ${Math.floor(eventTotalSeconds / 60)} dk</span>`;
+        const displayEventName = escapeHtml(customEventTitle || t('eventTitleDefault'));
+        sessionTitle.innerHTML = `${displayEventName} <span class="title-meta">• ${Math.floor(eventTotalSeconds / 60)} ${t('unitMinShort')}</span>`;
         sessionTitle.className = `font-mono-num editable-title ${isEventCritical ? 'theme-rose' : (isEventWarning ? 'theme-amber' : 'theme-purple')}`;
-        sessionTitle.title = 'Etkinlik adını düzenlemek için tıklayın';
+        sessionTitle.title = t('tipEditEventTitle');
       }
-      sessionTag.textContent = isEventRunning ? 'ÇALIŞIYOR' : 'HAZIR';
+      sessionTag.textContent = isEventRunning ? t('tagRunning') : t('tagReady');
       sessionTag.className = `font-mono-num ${isEventCritical ? 'tag-rose' : (isEventWarning ? 'tag-amber' : 'tag-purple')}`;
       statusPing.className = isEventRunning
         ? `status-ping ${isEventCritical ? 'status-rose' : (isEventWarning ? 'status-amber' : 'status-purple')}`
@@ -367,10 +383,10 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
     if (!todayActive) {
       mainPanel.classList.remove('break-mode');
       mainPanel.classList.add('idle-mode');
-      sessionTitle.textContent = 'BUGÜN ZİL KAPALI';
+      sessionTitle.textContent = t('bellOffToday');
       sessionTitle.className = 'font-mono-num theme-idle';
       timerDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-      sessionTag.textContent = 'PASİF GÜN';
+      sessionTag.textContent = t('tagOffDay');
       sessionTag.className = 'font-mono-num tag-idle';
       statusPing.className = 'hidden';
       statusDot.className = 'status-dot status-idle';
@@ -378,7 +394,7 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
       progressBar.className = 'bar-cyan';
       secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
     } else if (activeSlot) {
-      const shortName = activeSlot.type === "lesson" ? escapeHtml(activeSlot.name) : "ARA";
+      const shortName = activeSlot.type === "lesson" ? escapeHtml(activeSlot.name) : t('shortBreak');
       secondaryDisplay.innerHTML = `<span class="secondary-accent">${shortName}: ${lessonRemainingText}</span>`;
     } else {
       secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
@@ -391,10 +407,10 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
     if (!todayActive) {
       mainPanel.classList.remove('break-mode');
       mainPanel.classList.add('idle-mode');
-      sessionTitle.textContent = 'BUGÜN ZİL KAPALI';
+      sessionTitle.textContent = t('bellOffToday');
       sessionTitle.className = 'font-mono-num theme-idle';
       timerDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-      sessionTag.textContent = 'PASİF GÜN';
+      sessionTag.textContent = t('tagOffDay');
       sessionTag.className = 'font-mono-num tag-idle';
       statusPing.className = 'hidden';
       statusDot.className = 'status-dot status-idle';
@@ -420,7 +436,7 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
         mainPanel.classList.remove('break-mode');
         sessionTitle.innerHTML = `${safeName} <span class="title-meta">• ${safeStart}-${safeEnd}</span>`;
         sessionTitle.className = `font-mono-num ${isCritical ? 'theme-rose' : (isWarning ? 'theme-amber' : 'theme-cyan')}`;
-        sessionTag.textContent = isCritical ? 'SON SANİYELER' : 'DERS';
+        sessionTag.textContent = isCritical ? t('tagFinalSeconds') : t('tagLesson');
         sessionTag.className = `font-mono-num ${isCritical ? 'tag-rose' : (isWarning ? 'tag-amber' : 'tag-cyan')}`;
         statusPing.className = `status-ping ${isCritical ? 'status-rose' : (isWarning ? 'status-amber' : 'status-cyan')}`;
         statusDot.className = `status-dot ${isCritical ? 'status-rose' : (isWarning ? 'status-amber' : 'status-cyan')}`;
@@ -428,7 +444,7 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
         mainPanel.classList.add('break-mode');
         sessionTitle.innerHTML = `${safeName} <span class="title-meta">• ${safeStart}-${safeEnd}</span>`;
         sessionTitle.className = `font-mono-num ${isCritical ? 'theme-rose' : 'theme-amber'}`;
-        sessionTag.textContent = isCritical ? 'SON SANİYELER' : 'ARA';
+        sessionTag.textContent = isCritical ? t('tagFinalSeconds') : t('tagBreak');
         sessionTag.className = `font-mono-num ${isCritical ? 'tag-rose' : 'tag-amber'}`;
         statusPing.className = `status-ping ${isCritical ? 'status-rose' : 'status-amber'}`;
         statusDot.className = `status-dot ${isCritical ? 'status-rose' : 'status-amber'}`;
@@ -449,7 +465,7 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
       mainPanel.classList.remove('break-mode');
       mainPanel.classList.add('idle-mode');
       timerDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-      sessionTag.textContent = 'BEKLEMEDE';
+      sessionTag.textContent = t('tagIdle');
       sessionTag.className = 'font-mono-num tag-idle';
       statusPing.className = 'hidden';
       statusDot.className = 'status-dot status-idle';
@@ -458,15 +474,15 @@ function updateSchedule(forceRenderList = false, suppressBell = false) {
 
       const nextInfo = findNextSlot(currentSeconds);
       if (nextInfo && !nextInfo.isTomorrow) {
-        sessionTitle.innerHTML = `SONRAKİ: ${escapeHtml(nextInfo.slot.name)} <span class="title-meta">• ${escapeHtml(nextInfo.slot.start)}</span>`;
+        sessionTitle.innerHTML = `${escapeHtml(t('nextPrefix'))}: ${escapeHtml(nextInfo.slot.name)} <span class="title-meta">• ${escapeHtml(nextInfo.slot.start)}</span>`;
         sessionTitle.className = 'font-mono-num theme-idle';
         secondaryDisplay.innerHTML = `<span class="secondary-next">${formatCountdownShort(nextInfo.diffSeconds)}</span>`;
       } else if (nextInfo && nextInfo.isTomorrow) {
-        sessionTitle.innerHTML = `DERS PROGRAMI DIŞI <span class="title-meta">• Yarın ${escapeHtml(nextInfo.slot.start)}</span>`;
+        sessionTitle.innerHTML = `${escapeHtml(t('outsideSchedule'))} <span class="title-meta">• ${escapeHtml(t('tomorrowAt', { time: nextInfo.slot.start }))}</span>`;
         sessionTitle.className = 'font-mono-num theme-idle';
         secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
       } else {
-        sessionTitle.textContent = 'DERS PROGRAMI DIŞI';
+        sessionTitle.textContent = t('outsideSchedule');
         sessionTitle.className = 'font-mono-num theme-idle';
         secondaryDisplay.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
       }

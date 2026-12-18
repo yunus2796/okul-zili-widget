@@ -25,6 +25,10 @@ window.addEventListener('pywebviewready', async () => {
             currentTheme = String(settings.theme);
             applyThemeUI();
           }
+          if (settings.language) {
+            currentLanguage = String(settings.language);
+            applyLanguageUI();
+          }
           if (Array.isArray(settings.active_days)) {
             activeDays = settings.active_days.map(Number);
             applyActiveDaysUI();
@@ -93,7 +97,7 @@ async function toggleBoardMode() {
       await window.pywebview.api.set_fullscreen(true);
     }
     applyBoardModeUI();
-    showToast("Tam ekran modu açık (F veya Esc ile çık)", 'info', 2200);
+    showToast(t('toastBoardModeOn'), 'info', 2200);
   } else {
     document.body.classList.remove('fullscreen-mode');
     if (window.pywebview && window.pywebview.api && window.pywebview.api.set_fullscreen) {
@@ -115,7 +119,7 @@ eventChimeBtn.addEventListener('click', (e) => {
   isEventMinuteChimeEnabled = !isEventMinuteChimeEnabled;
   applyEventChimeUI();
   saveAppSettings({ event_minute_chime: isEventMinuteChimeEnabled });
-  showToast(isEventMinuteChimeEnabled ? "Dakika başı ses: Açık" : "Dakika başı ses: Kapalı", 'info', 1800);
+  showToast(isEventMinuteChimeEnabled ? t('toastChimeOn') : t('toastChimeOff'), 'info', 1800);
 });
 
 // Tema Seçici
@@ -127,7 +131,30 @@ themeSwatches.forEach((btn) => {
     currentTheme = nextTheme;
     applyThemeUI();
     saveAppSettings({ theme: currentTheme });
-    showToast(`Tema: ${THEME_LABELS[currentTheme] || currentTheme}`, 'info', 1800);
+    showToast(t('toastThemeChanged', { theme: getThemeLabel(currentTheme) }), 'info', 1800);
+  });
+});
+
+// Dil Seçici (TR / EN)
+function switchLanguage(nextLang) {
+  if (!nextLang || nextLang === currentLanguage) return;
+  currentLanguage = nextLang;
+  applyLanguageUI();
+  saveAppSettings({ language: currentLanguage });
+  showToast(t('toastLangChanged'), 'info', 1800);
+}
+
+if (langToggleInput) {
+  langToggleInput.addEventListener('change', (e) => {
+    e.stopPropagation();
+    switchLanguage(langToggleInput.checked ? 'en' : 'tr');
+  });
+}
+
+langCodeLabels.forEach((lbl) => {
+  lbl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    switchLanguage(lbl.dataset.langLabel || 'tr');
   });
 });
 
